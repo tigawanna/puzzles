@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [
+    ".next/**",
+    "out/**",
+    "dist/**",
+    "build/**",
+    "drizzle/**",
+    "pnpm-lock.yaml",
+    "data/**",
+    "lib/strands/english.json",
+    "public/puzzles/**"
+  ]
+}

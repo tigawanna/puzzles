@@ -27,11 +27,7 @@ export function areAdjacent(a: number, b: number) {
  *  diagonal drag always clips a cardinal neighbor first and 8-way steps never happen. */
 const HIT_RADIUS = 0.46;
 
-export function cellFromPoint(
-  clientX: number,
-  clientY: number,
-  rect: DOMRect,
-): number | null {
+export function cellFromPoint(clientX: number, clientY: number, rect: DOMRect): number | null {
   const fx = ((clientX - rect.left) / rect.width) * COLS;
   const fy = ((clientY - rect.top) / rect.height) * ROWS;
   const col = Math.floor(fx);
@@ -55,14 +51,6 @@ export function cellFromPoint(
 
 export function wordFromPath(letters: string, path: number[]) {
   return path.map((i) => letters[i] ?? "").join("");
-}
-
-export function usedCells(paths: number[][]) {
-  const used = new Set<number>();
-  for (const path of paths) {
-    for (const i of path) used.add(i);
-  }
-  return used;
 }
 
 export function coverageIssues(paths: number[][]): string[] {

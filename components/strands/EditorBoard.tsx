@@ -16,6 +16,11 @@ function centers(path: number[]) {
   });
 }
 
+function cellAt(event: React.PointerEvent<HTMLDivElement>) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  return cellFromPoint(event.clientX, event.clientY, rect);
+}
+
 type EditorBoardProps = {
   letters: string;
   words: ThemeWord[];
@@ -54,11 +59,6 @@ export function EditorBoard({
     if (selectedIndex == null) return;
     typeRef.current?.focus({ preventScroll: true });
   }, [selectedIndex]);
-
-  function cellAt(event: React.PointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return cellFromPoint(event.clientX, event.clientY, rect);
-  }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 && event.pointerType !== "touch") return;
@@ -170,9 +170,9 @@ export function EditorBoard({
         ) : null}
         {showGaps ? (
           <g className="fill-none stroke-faint">
-            {Array.from({ length: CELL_COUNT }, (_, index) => index)
-              .filter((index) => !locked.has(index))
-              .map((index) => (
+            {Array.from({ length: CELL_COUNT }, (_, index) => {
+              if (locked.has(index)) return null;
+              return (
                 <circle
                   key={index}
                   cx={(index % COLS) + 0.5}
@@ -181,7 +181,8 @@ export function EditorBoard({
                   strokeWidth={0.035}
                   strokeDasharray="0.1 0.08"
                 />
-              ))}
+              );
+            })}
           </g>
         ) : null}
       </svg>

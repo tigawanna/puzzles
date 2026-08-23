@@ -1,4 +1,4 @@
-import { FileGameRepository } from "./file-repository";
+import { DrizzleGameRepository } from "./drizzle-repository";
 import type { GameRepository } from "./repository";
 
 export type { GameRepository, ListGamesOptions } from "./repository";
@@ -14,12 +14,8 @@ export {
 
 let repository: GameRepository | null = null;
 
-/** Demo backend — replace with Firebase (or similar) without touching API routes. */
+/** Server persistence — SQLite via Drizzle. Swap the repository impl without touching callers. */
 export function getGameRepository(): GameRepository {
-  if (!repository) repository = new FileGameRepository();
+  if (!repository) repository = new DrizzleGameRepository();
   return repository;
-}
-
-export function setGameRepository(next: GameRepository) {
-  repository = next;
 }

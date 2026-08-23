@@ -1,9 +1,5 @@
 import { coverageIssues, wordFromPath } from "./grid";
-import {
-  CELL_COUNT,
-  type Puzzle,
-  type ThemeWord,
-} from "./types";
+import { CELL_COUNT, type Puzzle, type ThemeWord } from "./types";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -15,12 +11,12 @@ export function slugify(value: string) {
   return slug || "puzzle";
 }
 
-export function emptyLetters() {
-  return "".padEnd(CELL_COUNT, " ");
-}
-
 export function lettersFromCells(cells: string[]) {
-  return cells.map((cell) => (cell[0] ?? " ").toUpperCase()).join("").padEnd(CELL_COUNT, " ").slice(0, CELL_COUNT);
+  return cells
+    .map((cell) => (cell[0] ?? " ").toUpperCase())
+    .join("")
+    .padEnd(CELL_COUNT, " ")
+    .slice(0, CELL_COUNT);
 }
 
 export function cellsFromLetters(letters: string) {
@@ -41,10 +37,11 @@ export function fillEmptyCells(letters: string) {
 }
 
 export function wordId(word: string, existing: string[]) {
+  const existingSet = new Set(existing);
   const base = slugify(word) || "word";
-  if (!existing.includes(base)) return base;
+  if (!existingSet.has(base)) return base;
   let n = 2;
-  while (existing.includes(`${base}-${n}`)) n += 1;
+  while (existingSet.has(`${base}-${n}`)) n += 1;
   return `${base}-${n}`;
 }
 
@@ -97,26 +94,5 @@ export function draftPuzzle(input: {
     wordsPerHint: input.wordsPerHint,
     letters: lettersFromCells(cellsFromLetters(input.letters)),
     words: input.words,
-  };
-}
-
-export type PuzzleIndexEntry = {
-  id: string;
-  theme: string;
-  date: string;
-  difficulty: Puzzle["difficulty"];
-};
-
-export type PuzzleIndex = {
-  current: string;
-  puzzles: PuzzleIndexEntry[];
-};
-
-export function indexEntry(puzzle: Puzzle): PuzzleIndexEntry {
-  return {
-    id: puzzle.id,
-    theme: puzzle.theme,
-    date: puzzle.date,
-    difficulty: puzzle.difficulty,
   };
 }

@@ -2,11 +2,7 @@ import { isExtraWord } from "./dictionary";
 import { areAdjacent, wordFromPath } from "./grid";
 import type { Puzzle, ResolveResult, ThemeWord } from "./types";
 
-export function canStep(
-  path: number[],
-  next: number,
-  locked: Set<number>,
-) {
+export function canStep(path: number[], next: number, locked: Set<number>) {
   if (locked.has(next)) return false;
   if (path.length === 0) return true;
   const last = path[path.length - 1]!;

@@ -1,215 +1,99 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import {
-  HelpCircle,
-  MessageCircle,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { HelpCircle, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
+import { useShallow } from "zustand/react/shallow";
 import { Board } from "@/components/strands/Board";
-import { useDebouncedPlayerPersist, usePersistedPlayerProgress } from "@/lib/strands/db/hooks";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
-import { loadPublishedPuzzle } from "@/lib/strands/load";
-import { shoreThings } from "@/lib/strands/puzzles/shore-things";
+import { usePlayerStore } from "@/lib/strands/stores/player-store";
 import type { Puzzle } from "@/lib/strands/types";
-import { applyStep, canStep, resolvePath } from "@/lib/strands/validate";
 
-export function StrandsGame() {
-  const [puzzle, setPuzzle] = useState<Puzzle>(shoreThings);
-  const [foundIds, setFoundIds] = useState<string[]>([]);
-  const [currentPath, setCurrentPath] = useState<number[]>([]);
-  const [hintedId, setHintedId] = useState<string | null>(null);
-  const [usedHints, setUsedHints] = useState(0);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [difficulty, setDifficulty] = useState<"easy" | "daily" | "hard">("easy");
-  const [lastWord, setLastWord] = useState("");
-  const [banner, setBanner] = useState<"found" | "hint" | "miss" | "extra" | "idle">(
-    "idle",
+export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
+  const {
+    foundIds,
+    currentPath,
+    hintedId,
+    usedHints,
+    helpOpen,
+    difficulty,
+    lastWord,
+    banner,
+    missPath,
+    extraPath,
+    extras,
+    setHelpOpen,
+    setDifficulty,
+    onCell,
+    onRelease,
+    reset,
+    hint,
+    reveal,
+    clearFlashPaths,
+  } = usePlayerStore(
+    useShallow((state) => ({
+      foundIds: state.foundIds,
+      currentPath: state.currentPath,
+      hintedId: state.hintedId,
+      usedHints: state.usedHints,
+      helpOpen: state.helpOpen,
+      difficulty: state.difficulty,
+      lastWord: state.lastWord,
+      banner: state.banner,
+      missPath: state.missPath,
+      extraPath: state.extraPath,
+      extras: state.extras,
+      setHelpOpen: state.setHelpOpen,
+      setDifficulty: state.setDifficulty,
+      onCell: state.onCell,
+      onRelease: state.onRelease,
+      reset: state.reset,
+      hint: state.hint,
+      reveal: state.reveal,
+      clearFlashPaths: state.clearFlashPaths,
+    })),
   );
-  const [missPath, setMissPath] = useState<number[]>([]);
-  const [extraPath, setExtraPath] = useState<number[]>([]);
-  const [extras, setExtras] = useState<string[]>([]);
-  const pathRef = useRef<number[]>([]);
+
   const flashTimer = useRef<number>(0);
-  const restoredProgress = useRef(false);
-  const { progress: savedProgress, clear: clearProgress } =
-    usePersistedPlayerProgress(puzzle.id);
 
-  useDebouncedPlayerPersist(
-    puzzle.id,
-    {
-      foundIds,
-      extras,
-      usedHints,
-      hintedId,
-    },
-    Boolean(puzzle.id),
-  );
-
-  const found = useMemo(
-    () => puzzle.words.filter((word) => foundIds.includes(word.id)),
-    [foundIds],
-  );
   const foundSet = useMemo(() => new Set(foundIds), [foundIds]);
+  const found = useMemo(
+    () => puzzle.words.filter((word) => foundSet.has(word.id)),
+    [foundSet, puzzle.words],
+  );
   const locked = useMemo(() => new Set(found.flatMap((word) => word.path)), [found]);
   const hinted = puzzle.words.find((word) => word.id === hintedId);
-  const remaining = puzzle.words.filter((word) => !foundSet.has(word.id));
-  const extraSet = useMemo(() => new Set(extras), [extras]);
   const charge = hintCharge(extras.length, usedHints, puzzle.wordsPerHint);
-  const liveWord =
-    currentPath.length > 0 ? wordFromPath(puzzle.letters, currentPath) : "";
+  const liveWord = currentPath.length > 0 ? wordFromPath(puzzle.letters, currentPath) : "";
   const bannerWord = liveWord || lastWord;
   const bannerTone = liveWord ? "guess" : banner;
+  const complete = found.length === puzzle.words.length;
 
   useEffect(() => {
-    let cancelled = false;
-    loadPublishedPuzzle().then((next) => {
-      if (cancelled) return;
-      setPuzzle(next);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(flashTimer.current);
-    };
+    return () => window.clearTimeout(flashTimer.current);
   }, []);
 
   useEffect(() => {
-    restoredProgress.current = false;
-  }, [puzzle.id]);
-
-  useEffect(() => {
-    if (restoredProgress.current || !savedProgress) return;
-    if (savedProgress.puzzleId !== puzzle.id) return;
-    restoredProgress.current = true;
-    setFoundIds(savedProgress.foundIds);
-    setExtras(savedProgress.extras);
-    setUsedHints(savedProgress.usedHints);
-    setHintedId(savedProgress.hintedId);
-  }, [savedProgress, puzzle.id]);
-
-  function onCell(index: number) {
-    const path = pathRef.current;
-    if (!canStep(path, index, locked)) return;
-    const next = applyStep(path, index);
-    pathRef.current = next;
-    setCurrentPath(next);
-  }
-
-  function onRelease() {
-    const path = pathRef.current;
-    if (path.length === 0) return;
-    pathRef.current = [];
-    setCurrentPath([]);
-
-    const result = resolvePath(puzzle, path, foundSet, extraSet);
+    if (missPath.length === 0 && extraPath.length === 0) return;
     window.clearTimeout(flashTimer.current);
-    setMissPath([]);
-    setExtraPath([]);
+    const delay = extraPath.length > 0 ? 700 : 650;
+    flashTimer.current = window.setTimeout(() => clearFlashPaths(), delay);
+  }, [missPath, extraPath, clearFlashPaths]);
 
-    if (result.kind === "theme") {
-      setFoundIds((ids) =>
-        ids.includes(result.word.id) ? ids : [...ids, result.word.id],
-      );
-      setHintedId((id) => (id === result.word.id ? null : id));
-      setLastWord(result.word.word);
-      setBanner("found");
-      notice(
-        "found",
-        result.word.isSpangram ? `Spangram · ${result.word.word}` : result.word.word,
-      );
-      return;
+  const themeWordList = useMemo(() => {
+    const words: string[] = [];
+    for (const word of puzzle.words) {
+      if (!word.isSpangram) words.push(word.word);
     }
-    if (result.kind === "already-found") {
-      setLastWord(result.word.word);
-      setBanner("found");
-      notice("found", "Already found");
-      return;
-    }
-    if (result.kind === "extra") {
-      setExtras((words) => (words.includes(result.played) ? words : [...words, result.played]));
-      setLastWord(result.played);
-      setBanner("extra");
-      setExtraPath(path);
-      notice("extra", `Extra · ${result.played}`);
-      flashTimer.current = window.setTimeout(() => setExtraPath([]), 700);
-      return;
-    }
-    if (result.kind === "already-extra") {
-      setLastWord(result.played);
-      setBanner("extra");
-      setExtraPath(path);
-      notice("extra", "Already counted");
-      flashTimer.current = window.setTimeout(() => setExtraPath([]), 500);
-      return;
-    }
-    if (result.kind === "miss") {
-      setLastWord(result.played);
-      setBanner("miss");
-      setMissPath(path);
-      notice("miss", result.played);
-      flashTimer.current = window.setTimeout(() => setMissPath([]), 650);
-      return;
-    }
-    setLastWord("");
-    setBanner(hintedId ? "hint" : "idle");
-  }
-
-  function reset() {
-    pathRef.current = [];
-    setFoundIds([]);
-    setCurrentPath([]);
-    setHintedId(null);
-    setUsedHints(0);
-    setLastWord("");
-    setBanner("idle");
-    setMissPath([]);
-    setExtraPath([]);
-    setExtras([]);
-    clearProgress();
-    window.clearTimeout(flashTimer.current);
-  }
-
-  function hint() {
-    const next = remaining[0];
-    if (!next) {
-      toast.success("Board complete");
-      return;
-    }
-    if (hintedId) {
-      toast("Hint already showing");
-      return;
-    }
-    if (charge.available <= 0) {
-      const need = charge.wordsPerHint - charge.remainder;
-      toast(
-        `${charge.remainder}/${charge.wordsPerHint} extras · find ${need} more to unlock a hint`,
-      );
-      return;
-    }
-    setUsedHints((n) => n + 1);
-    setHintedId(next.id);
-    setLastWord("HINT");
-    setBanner("hint");
-    notice("hint", "Hinted letters circled");
-  }
-
-  function reveal() {
-    pathRef.current = [];
-    setFoundIds(puzzle.words.map((word) => word.id));
-    setCurrentPath([]);
-    setHintedId(null);
-    setLastWord("REVEALED");
-    setBanner("found");
-    setMissPath([]);
-    setExtraPath([]);
-  }
-
-  const complete = found.length === puzzle.words.length;
+    return words.join(", ");
+  }, [puzzle.words]);
+  const spangramWord = useMemo(
+    () => puzzle.words.find((word) => word.isSpangram)?.word ?? "—",
+    [puzzle.words],
+  );
 
   return (
     <div className="flex min-h-full flex-col">
@@ -224,16 +108,28 @@ export function StrandsGame() {
           <span className="text-lg font-semibold tracking-tight">Strands</span>
         </div>
         <div className="flex items-center gap-3 text-sm text-muted">
-          <button type="button" className="hidden hover:text-foreground sm:inline" onClick={() => toast("Community is not in this POC")}>
+          <button
+            type="button"
+            className="hidden hover:text-foreground sm:inline"
+            onClick={() => toast("Community is not in this POC")}
+          >
             Community
           </button>
-          <button type="button" className="hidden hover:text-foreground sm:inline" onClick={() => toast("Archive is not in this POC")}>
+          <button
+            type="button"
+            className="hidden hover:text-foreground sm:inline"
+            onClick={() => toast("Archive is not in this POC")}
+          >
             Archive
           </button>
           <button type="button" aria-label="Help" onClick={() => setHelpOpen(true)}>
             <HelpCircle className="size-5" />
           </button>
-          <button type="button" aria-label="Feedback" onClick={() => toast("Feedback is not in this POC")}>
+          <button
+            type="button"
+            aria-label="Feedback"
+            onClick={() => toast("Feedback is not in this POC")}
+          >
             <MessageCircle className="size-5" />
           </button>
           <Link
@@ -257,9 +153,7 @@ export function StrandsGame() {
         </div>
 
         <p
-          data-tone={
-            complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"
-          }
+          data-tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
           className="mt-4 min-h-7 text-center text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-strand-found data-[tone=hint]:text-hint data-[tone=miss]:text-miss data-[tone=extra]:text-extra"
         >
           {liveWord || lastWord || (complete ? "NICE" : "\u00a0")}
@@ -272,8 +166,8 @@ export function StrandsGame() {
           currentPath={currentPath}
           missPath={missPath}
           extraPath={extraPath}
-          onCell={onCell}
-          onRelease={onRelease}
+          onCell={(index) => onCell(index, locked)}
+          onRelease={() => onRelease(puzzle)}
         />
 
         <div className="mt-5 flex items-center justify-center gap-3">
@@ -296,11 +190,7 @@ export function StrandsGame() {
                 }
                 className="size-3 rounded-full bg-faint/55 ring-2 ring-transparent data-[state=found]:bg-strand data-[state=found]:ring-strand data-[state=spangram]:bg-strand-found data-[state=spangram]:ring-strand-found data-[state=hinted]:bg-hint/30 data-[state=hinted]:ring-hint data-[state=hinted]:animate-pulse"
                 title={
-                  foundSet.has(word.id)
-                    ? word.word
-                    : word.id === hintedId
-                      ? "Hinted"
-                      : "Locked"
+                  foundSet.has(word.id) ? word.word : word.id === hintedId ? "Hinted" : "Locked"
                 }
               />
             ))}
@@ -313,7 +203,7 @@ export function StrandsGame() {
         <ColorKey extras={extras.length} wordsPerHint={puzzle.wordsPerHint} />
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <HintButton charge={charge} onClick={hint} />
+          <HintButton charge={charge} onClick={() => hint(puzzle)} />
           <ChromeButton onClick={reset}>
             <RotateCcw className="size-3.5" />
             Reset
@@ -321,7 +211,7 @@ export function StrandsGame() {
           <ChromeButton onClick={reset} emphasis>
             Play Another
           </ChromeButton>
-          <ChromeButton onClick={reveal}>
+          <ChromeButton onClick={() => reveal(puzzle)}>
             <Sparkles className="size-3.5" />
             Reveal
           </ChromeButton>
@@ -347,9 +237,9 @@ export function StrandsGame() {
         <section className="mt-10 text-muted">
           <h2 className="font-serif text-xl text-foreground">Strands: uncover the theme</h2>
           <p className="mt-2 max-w-prose text-sm leading-6">
-            Drag through adjacent letters — including diagonals — to find every theme
-            word. Real words that are not on the theme list are extras: they fill the
-            Hint meter. {puzzle.wordsPerHint} extras unlock one hint.
+            Drag through adjacent letters — including diagonals — to find every theme word. Real
+            words that are not on the theme list are extras: they fill the Hint meter.{" "}
+            {puzzle.wordsPerHint} extras unlock one hint.
           </p>
         </section>
       </main>
@@ -366,18 +256,12 @@ export function StrandsGame() {
               <li>The spangram is the long word that captures the theme.</li>
               <li>Backtrack by returning to the previous letter.</li>
               <li>
-                Find {puzzle.wordsPerHint} extra words (valid, but not theme words)
-                to fill the Hint button and unlock a circled path.
+                Find {puzzle.wordsPerHint} extra words (valid, but not theme words) to fill the Hint
+                button and unlock a circled path.
               </li>
             </ul>
             <p className="mt-4 text-sm text-faint">
-              Theme words:{" "}
-              {puzzle.words
-                .filter((word) => !word.isSpangram)
-                .map((word) => word.word)
-                .join(", ")}
-              , and the spangram{" "}
-              {puzzle.words.find((word) => word.isSpangram)?.word ?? "—"}.
+              Theme words: {themeWordList}, and the spangram {spangramWord}.
             </p>
             <button
               type="button"
@@ -393,25 +277,19 @@ export function StrandsGame() {
   );
 }
 
-function ColorKey({
-  extras,
-  wordsPerHint,
-}: {
-  extras: number;
-  wordsPerHint: number;
-}) {
-  const items = [
-    { tone: "found", label: "Theme" },
-    { tone: "spangram", label: "Spangram" },
-    { tone: "extra", label: "Extra" },
-    { tone: "hint", label: "Hint" },
-    { tone: "miss", label: "Not a word" },
-  ] as const;
+const COLOR_KEY_ITEMS = [
+  { tone: "found", label: "Theme" },
+  { tone: "spangram", label: "Spangram" },
+  { tone: "extra", label: "Extra" },
+  { tone: "hint", label: "Hint" },
+  { tone: "miss", label: "Not a word" },
+] as const;
 
+function ColorKey({ extras, wordsPerHint }: { extras: number; wordsPerHint: number }) {
   return (
     <div className="mx-auto mt-4 flex max-w-sm flex-col items-center gap-2">
       <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[0.7rem] text-muted">
-        {items.map((item) => (
+        {COLOR_KEY_ITEMS.map((item) => (
           <li key={item.tone} className="inline-flex items-center gap-1.5">
             <span
               data-tone={item.tone}
@@ -422,32 +300,10 @@ function ColorKey({
         ))}
       </ul>
       <p className="text-[0.7rem] text-faint">
-        {extras === 1 ? "1 extra" : `${extras} extras`} · {wordsPerHint} unlock a
-        hint
+        {extras === 1 ? "1 extra" : `${extras} extras`} · {wordsPerHint} unlock a hint
       </p>
     </div>
   );
-}
-
-function notice(kind: "found" | "hint" | "miss" | "extra" | "info", message: string) {
-  const color =
-    kind === "found"
-      ? "var(--strand-found)"
-      : kind === "hint"
-        ? "var(--hint)"
-        : kind === "miss"
-          ? "var(--miss)"
-          : kind === "extra"
-            ? "var(--extra)"
-            : "var(--foreground)";
-  toast(message, {
-    style: {
-      background: "var(--surface-raised)",
-      color,
-      border: `1px solid ${color}`,
-      fontFamily: "var(--font-sans)",
-    },
-  });
 }
 
 function HintButton({

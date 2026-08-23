@@ -1,19 +1,9 @@
+import type { games } from "@/lib/db/schema";
 import type { Puzzle, ThemeWord } from "../types";
 
-export type GameStatus = "draft" | "available";
-
-/** Server row — swap the repository impl without changing callers. */
-export type GameRow = {
-  id: string;
-  status: GameStatus;
-  updatedAt: string;
-  theme: string;
-  date: string;
-  difficulty: Puzzle["difficulty"];
-  letters: string;
-  words: ThemeWord[];
-  wordsPerHint: number;
-};
+/** Derived from Drizzle `games` — change the schema, this updates automatically. */
+export type GameRow = typeof games.$inferSelect;
+export type GameStatus = GameRow["status"];
 
 export type GameListResponse = {
   current: string;
@@ -72,6 +62,3 @@ export type PlayerProgress = {
   hintedId: string | null;
   updatedAt: string;
 };
-
-export const ADMIN_DRAFT_KEY = "current" as const;
-export const PLAYER_PROGRESS_KEY = "current" as const;

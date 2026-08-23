@@ -1,92 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
 import toast from "react-hot-toast";
+import { useShallow } from "zustand/react/shallow";
 import { EditorBoard } from "@/components/strands/EditorBoard";
-import {
-  adminDraftToEditorState,
-  defaultAdminDraft,
-  useDebouncedAdminPersist,
-  usePersistedAdminDraft,
-} from "@/lib/strands/db/hooks";
-import {
-  draftPuzzle,
-  fillEmptyCells,
-  puzzleIssues,
-  slugify,
-  wordId,
-} from "@/lib/strands/author";
+import { draftPuzzle, fillEmptyCells, puzzleIssues, slugify } from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
-import { gameRowFromPuzzle } from "@/lib/strands/persistence/types";
-import { shoreThings } from "@/lib/strands/puzzles/shore-things";
-import { CELL_COUNT, type Puzzle, type ThemeWord } from "@/lib/strands/types";
-import { applyStep, canStep } from "@/lib/strands/validate";
-
-const initial = defaultAdminDraft();
+import { publishPuzzleAction, saveDraftAction } from "@/lib/strands/actions/games";
+import { useEditorStore } from "@/lib/strands/stores/editor-store";
+import { CELL_COUNT } from "@/lib/strands/types";
 
 export function PuzzleEditor() {
-  const [theme, setTheme] = useState(initial.theme);
-  const [date, setDate] = useState(initial.date);
-  const [difficulty, setDifficulty] = useState<Puzzle["difficulty"]>(initial.difficulty);
-  const [wordsPerHint, setWordsPerHint] = useState(initial.wordsPerHint);
-  const [letters, setLetters] = useState(initial.letters);
-  const [words, setWords] = useState<ThemeWord[]>(initial.words);
-  const [currentPath, setCurrentPath] = useState<number[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [showGaps, setShowGaps] = useState(true);
-  const [nextIsSpangram, setNextIsSpangram] = useState(false);
-  const [pendingWord, setPendingWord] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [persistReady, setPersistReady] = useState(false);
-  const pathRef = useRef<number[]>([]);
-  const hydrated = useRef(false);
-  const { draft: savedDraft, clear: clearSavedDraft } = usePersistedAdminDraft();
-
-  useEffect(() => {
-    if (hydrated.current) return;
-    if (!savedDraft) {
-      setPersistReady(true);
-      return;
-    }
-    const state = adminDraftToEditorState(savedDraft);
-    setTheme(state.theme);
-    setDate(state.date);
-    setDifficulty(state.difficulty);
-    setWordsPerHint(state.wordsPerHint);
-    setLetters(state.letters);
-    setWords(state.words);
-    hydrated.current = true;
-    setPersistReady(true);
-    toast("Restored your local draft");
-  }, [savedDraft]);
-
-  useDebouncedAdminPersist(
-    { theme, date, difficulty, wordsPerHint, letters, words },
-    persistReady,
+  const {
+    theme,
+    date,
+    difficulty,
+    wordsPerHint,
+    letters,
+    words,
+    currentPath,
+    selectedIndex,
+    showGaps,
+    nextIsSpangram,
+    pendingWord,
+    saving,
+    setTheme,
+    setDate,
+    setDifficulty,
+    setWordsPerHint,
+    setLetters,
+    setWords,
+    setSelectedIndex,
+    toggleShowGaps,
+    setPendingWord,
+    setNextIsSpangram,
+    setSaving,
+    onCell,
+    clearPath,
+    setCellLetter,
+    commitPath,
+    onRelease,
+    loadExample,
+    fillRemaining,
+    clearBoard,
+    clearPersistedDraft,
+  } = useEditorStore(
+    useShallow((state) => ({
+      theme: state.theme,
+      date: state.date,
+      difficulty: state.difficulty,
+      wordsPerHint: state.wordsPerHint,
+      letters: state.letters,
+      words: state.words,
+      currentPath: state.currentPath,
+      selectedIndex: state.selectedIndex,
+      showGaps: state.showGaps,
+      nextIsSpangram: state.nextIsSpangram,
+      pendingWord: state.pendingWord,
+      saving: state.saving,
+      setTheme: state.setTheme,
+      setDate: state.setDate,
+      setDifficulty: state.setDifficulty,
+      setWordsPerHint: state.setWordsPerHint,
+      setLetters: state.setLetters,
+      setWords: state.setWords,
+      setSelectedIndex: state.setSelectedIndex,
+      toggleShowGaps: state.toggleShowGaps,
+      setPendingWord: state.setPendingWord,
+      setNextIsSpangram: state.setNextIsSpangram,
+      setSaving: state.setSaving,
+      onCell: state.onCell,
+      clearPath: state.clearPath,
+      setCellLetter: state.setCellLetter,
+      commitPath: state.commitPath,
+      onRelease: state.onRelease,
+      loadExample: state.loadExample,
+      fillRemaining: state.fillRemaining,
+      clearBoard: state.clearBoard,
+      clearPersistedDraft: state.clearPersistedDraft,
+    })),
   );
-
-  useEffect(() => {
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      if (words.length === 0 && letters.trim() === "") return;
-      event.preventDefault();
-    }
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [letters, words.length]);
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      if (pathRef.current.length === 0 && selectedIndex == null) return;
-      event.preventDefault();
-      clearPath();
-      setPendingWord("");
-      setSelectedIndex(null);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedIndex]);
 
   const locked = useMemo(() => new Set(words.flatMap((word) => word.path)), [words]);
   const draft = useMemo(
@@ -102,94 +96,33 @@ export function PuzzleEditor() {
     [theme, date, difficulty, wordsPerHint, letters, words],
   );
   const issues = puzzleIssues(draft);
-  const emptyCount = [...letters].filter((ch) => ch === " ").length;
+  const emptyCount = letters.length - letters.replaceAll(" ", "").length;
   const gapCount = CELL_COUNT - locked.size;
   const themeCellCount = locked.size;
   const liveWord =
     currentPath.length > 0 ? wordFromPath(letters, currentPath).replace(/ /g, "·") : "";
 
-  function onCell(index: number) {
-    const path = pathRef.current;
-    if (!canStep(path, index, locked)) return;
-    const next = applyStep(path, index);
-    pathRef.current = next;
-    setCurrentPath(next);
-    setSelectedIndex(null);
-  }
-
-  function clearPath() {
-    pathRef.current = [];
-    setCurrentPath([]);
-  }
-
-  function setCellLetter(index: number, letter: string) {
-    if (locked.has(index)) return;
-    setLetters((prev) => {
-      const chars = prev.padEnd(CELL_COUNT, " ").split("");
-      chars[index] = letter ? letter.toUpperCase() : " ";
-      return chars.join("");
-    });
-  }
-
-  function commitPath(path: number[], wordOverride?: string) {
-    if (path.length < 4) {
-      toast.error("Words need at least 4 letters");
-      return false;
+  useEffect(() => {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (words.length === 0 && letters.trim() === "") return;
+      event.preventDefault();
     }
-    const fromGrid = wordFromPath(letters, path);
-    let word = (wordOverride || fromGrid).toUpperCase().replace(/[^A-Z]/g, "");
-    if (wordOverride) {
-      if (word.length !== path.length) {
-        toast.error(`Path is ${path.length} cells; word is ${word.length} letters`);
-        return false;
-      }
-      const chars = letters.padEnd(CELL_COUNT, " ").split("");
-      path.forEach((index, i) => {
-        chars[index] = word[i]!;
-      });
-      setLetters(chars.join(""));
-    } else if (/[^A-Z]/.test(fromGrid) || fromGrid.length !== path.length) {
-      toast.error("Type letters into the path first, or enter the word below");
-      return false;
-    } else {
-      word = fromGrid;
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [letters, words.length]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (currentPath.length === 0 && selectedIndex == null) return;
+      event.preventDefault();
+      clearPath();
+      setPendingWord("");
+      setSelectedIndex(null);
     }
-
-    const id = wordId(word, words.map((item) => item.id));
-    const isSpangram = nextIsSpangram;
-    setWords((prev) => [
-      ...prev.map((item) =>
-        isSpangram ? { ...item, isSpangram: false } : item,
-      ),
-      { id, word, path, isSpangram },
-    ]);
-    setNextIsSpangram(false);
-    setPendingWord("");
-    clearPath();
-    toast.success(isSpangram ? `Spangram · ${word}` : word);
-    return true;
-  }
-
-  function onRelease() {
-    const path = pathRef.current;
-    if (path.length === 0) return;
-    if (pendingWord.trim()) {
-      commitPath(path, pendingWord);
-      return;
-    }
-    commitPath(path);
-  }
-
-  function loadExample() {
-    setTheme(shoreThings.theme);
-    setDate(shoreThings.date);
-    setDifficulty(shoreThings.difficulty);
-    setWordsPerHint(shoreThings.wordsPerHint);
-    setLetters(shoreThings.letters);
-    setWords(shoreThings.words);
-    clearPath();
-    toast("Loaded shore-things");
-  }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [clearPath, currentPath.length, selectedIndex, setPendingWord, setSelectedIndex]);
 
   async function saveDraftRemote() {
     const filledLetters = fillEmptyCells(letters);
@@ -204,16 +137,9 @@ export function PuzzleEditor() {
     });
     setSaving(true);
     try {
-      const res = await fetch("/api/games", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          game: gameRowFromPuzzle(puzzle, "draft"),
-        }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        toast.error(data.error ?? "Could not save draft");
+      const result = await saveDraftAction(puzzle);
+      if (!result.ok) {
+        toast.error(result.error);
         return;
       }
       toast.success("Draft saved on server");
@@ -226,9 +152,7 @@ export function PuzzleEditor() {
 
   async function publish() {
     const filledLetters = fillEmptyCells(letters);
-    if (filledLetters !== letters) {
-      setLetters(filledLetters);
-    }
+    if (filledLetters !== letters) setLetters(filledLetters);
     const toPublish = draftPuzzle({
       theme,
       date,
@@ -244,18 +168,13 @@ export function PuzzleEditor() {
     }
     setSaving(true);
     try {
-      const res = await fetch("/api/games", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ puzzle: toPublish, setCurrent: true }),
-      });
-      const data = (await res.json()) as { error?: string; id?: string };
-      if (!res.ok) {
-        toast.error(data.error ?? "Could not save");
+      const result = await publishPuzzleAction(toPublish);
+      if (!result.ok) {
+        toast.error(result.error);
         return;
       }
-      clearSavedDraft();
-      toast.success(`Published · ${data.id}`);
+      clearPersistedDraft();
+      toast.success(`Published · ${result.id}`);
     } catch {
       toast.error("Save failed");
     } finally {
@@ -355,8 +274,8 @@ export function PuzzleEditor() {
             ))}
           </div>
           <p className="text-xs text-faint">
-            id: {slugify(theme)} · {emptyCount} empty · {themeCellCount} theme ·{" "}
-            {gapCount} noise · {words.length} words
+            id: {slugify(theme)} · {emptyCount} empty · {themeCellCount} theme · {gapCount} noise ·{" "}
+            {words.length} words
           </p>
           {issues.length > 0 ? (
             <ul className="space-y-1 text-xs text-miss">
@@ -379,14 +298,15 @@ export function PuzzleEditor() {
         <section>
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="min-h-6 flex-1 text-center text-sm font-semibold tracking-[0.28em] text-preview">
-              {liveWord || (selectedIndex != null ? "TYPE A LETTER" : "TAP TO TYPE · DRAG TO TRACE")}
+              {liveWord ||
+                (selectedIndex != null ? "TYPE A LETTER" : "TAP TO TYPE · DRAG TO TRACE")}
             </p>
             {gapCount > 0 ? (
               <button
                 type="button"
                 data-on={showGaps ? "true" : undefined}
                 className="shrink-0 rounded-full bg-surface px-3 py-1 text-[0.65rem] font-semibold tracking-wider text-muted uppercase ring-1 ring-inset ring-border data-[on=true]:text-faint"
-                onClick={() => setShowGaps((on) => !on)}
+                onClick={toggleShowGaps}
               >
                 {showGaps ? `${gapCount} noise` : "Show noise"}
               </button>
@@ -399,16 +319,16 @@ export function PuzzleEditor() {
             selectedIndex={selectedIndex}
             showGaps={showGaps}
             onSelectCell={setSelectedIndex}
-            onCellLetter={setCellLetter}
-            onCell={onCell}
-            onRelease={onRelease}
+            onCellLetter={(index, letter) => setCellLetter(index, letter, locked)}
+            onCell={(index) => onCell(index, locked)}
+            onRelease={() => onRelease(locked)}
           />
           <div className="mt-4 space-y-3">
             <label className="block text-xs tracking-[0.16em] text-muted uppercase">
               Word for current path
               <input
                 value={pendingWord}
-                onChange={(event) => setPendingWord(event.target.value.toUpperCase())}
+                onChange={(event) => setPendingWord(event.target.value)}
                 placeholder={currentPath.length ? `${currentPath.length} letters` : "Trace first"}
                 className="mt-1 w-full appearance-none rounded-xl border-0 bg-surface px-3 py-2 text-sm tracking-[0.2em] text-foreground outline-none ring-1 ring-inset ring-border focus-visible:ring-2 focus-visible:ring-preview"
               />
@@ -426,7 +346,7 @@ export function PuzzleEditor() {
                 type="button"
                 className="rounded-full bg-surface px-4 py-2 text-sm ring-1 ring-border"
                 onClick={() => {
-                  if (currentPath.length) commitPath(currentPath, pendingWord || undefined);
+                  if (currentPath.length) commitPath(currentPath, locked, pendingWord || undefined);
                   else toast("Trace a path first");
                 }}
               >
@@ -446,32 +366,23 @@ export function PuzzleEditor() {
               <button
                 type="button"
                 className="rounded-full bg-surface px-4 py-2 text-sm ring-1 ring-border"
-                onClick={() => {
-                  setLetters(fillEmptyCells(letters));
-                  toast("Filled empty cells");
-                }}
+                onClick={fillRemaining}
               >
                 Fill remaining
               </button>
               <button
                 type="button"
                 className="rounded-full bg-surface px-4 py-2 text-sm ring-1 ring-border"
-                onClick={() => {
-                  setLetters("".padEnd(CELL_COUNT, " "));
-                  setWords([]);
-                  setSelectedIndex(null);
-                  clearPath();
-                }}
+                onClick={clearBoard}
               >
                 Clear board
               </button>
             </div>
             <p className="text-xs leading-5 text-faint">
-              Tap a cell and type to set or overwrite a letter. Drag across cells to
-              trace a theme word, then commit. Use Fill remaining for random letters in
-              unused cells. Progress auto-saves locally; use Save draft for the server
-              or Publish when ready. Players load{" "}
-              <code className="text-muted">/api/games/current</code>.
+              Tap a cell and type to set or overwrite a letter. Drag across cells to trace a theme
+              word, then commit. Use Fill remaining for random letters in unused cells. Progress
+              auto-saves locally; use Save draft for the server or Publish when ready. Players load
+              the current published puzzle.
             </p>
           </div>
         </section>
@@ -490,9 +401,7 @@ export function PuzzleEditor() {
                 className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-sm ring-1 ring-inset ring-border"
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold tracking-wide">
-                    {word.word}
-                  </span>
+                  <span className="block truncate font-semibold tracking-wide">{word.word}</span>
                   {word.isSpangram ? (
                     <span className="text-[0.65rem] tracking-widest text-strand-found uppercase">
                       Spangram
@@ -517,9 +426,7 @@ export function PuzzleEditor() {
                   <button
                     type="button"
                     className="text-miss hover:text-foreground"
-                    onClick={() =>
-                      setWords((prev) => prev.filter((item) => item.id !== word.id))
-                    }
+                    onClick={() => setWords((prev) => prev.filter((item) => item.id !== word.id))}
                   >
                     Remove
                   </button>
