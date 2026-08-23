@@ -65,16 +65,30 @@ export function usedCells(paths: number[][]) {
   return used;
 }
 
-export function assertCompleteCoverage(paths: number[][]) {
+export function coverageIssues(paths: number[][]): string[] {
+  const issues: string[] = [];
   const used = usedCells(paths);
   if (used.size !== CELL_COUNT) {
-    throw new Error(`Puzzle covers ${used.size} cells, expected ${CELL_COUNT}`);
+    issues.push(`Theme words cover ${used.size} of ${CELL_COUNT} cells`);
   }
+  const seen = new Set<number>();
   for (const path of paths) {
+    for (const index of path) {
+      if (seen.has(index)) {
+        issues.push(`Cell ${index} is used by more than one word`);
+      }
+      seen.add(index);
+    }
     for (let i = 1; i < path.length; i++) {
       if (!areAdjacent(path[i - 1]!, path[i]!)) {
-        throw new Error(`Non-adjacent path: ${path[i - 1]} → ${path[i]}`);
+        issues.push(`Non-adjacent path: ${path[i - 1]} → ${path[i]}`);
       }
     }
   }
+  return issues;
+}
+
+export function assertCompleteCoverage(paths: number[][]) {
+  const issues = coverageIssues(paths);
+  if (issues[0]) throw new Error(issues[0]);
 }

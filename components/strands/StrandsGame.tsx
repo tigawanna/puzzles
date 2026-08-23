@@ -7,17 +7,19 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Board } from "@/components/strands/Board";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
+import { loadPublishedPuzzle } from "@/lib/strands/load";
 import { shoreThings } from "@/lib/strands/puzzles/shore-things";
+import type { Puzzle } from "@/lib/strands/types";
 import { applyStep, canStep, resolvePath } from "@/lib/strands/validate";
 
-const puzzle = shoreThings;
-
 export function StrandsGame() {
+  const [puzzle, setPuzzle] = useState<Puzzle>(shoreThings);
   const [foundIds, setFoundIds] = useState<string[]>([]);
   const [currentPath, setCurrentPath] = useState<number[]>([]);
   const [hintedId, setHintedId] = useState<string | null>(null);
@@ -50,7 +52,15 @@ export function StrandsGame() {
   const bannerTone = liveWord ? "guess" : banner;
 
   useEffect(() => {
-    return () => window.clearTimeout(flashTimer.current);
+    let cancelled = false;
+    loadPublishedPuzzle().then((next) => {
+      if (cancelled) return;
+      setPuzzle(next);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(flashTimer.current);
+    };
   }, []);
 
   function onCell(index: number) {
@@ -196,13 +206,12 @@ export function StrandsGame() {
           <button type="button" aria-label="Feedback" onClick={() => toast("Feedback is not in this POC")}>
             <MessageCircle className="size-5" />
           </button>
-          <button
-            type="button"
+          <Link
+            href="/admin"
             className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-on-accent"
-            onClick={() => toast("Create is not in this POC")}
           >
             Create
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -331,8 +340,13 @@ export function StrandsGame() {
               </li>
             </ul>
             <p className="mt-4 text-sm text-faint">
-              Theme words: TOWEL, WAVE, SURFING, SHELL, CASTLE, SUNGLASSES, and the
-              spangram SHORETHINGS.
+              Theme words:{" "}
+              {puzzle.words
+                .filter((word) => !word.isSpangram)
+                .map((word) => word.word)
+                .join(", ")}
+              , and the spangram{" "}
+              {puzzle.words.find((word) => word.isSpangram)?.word ?? "—"}.
             </p>
             <button
               type="button"
