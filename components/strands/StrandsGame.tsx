@@ -7,10 +7,11 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Board } from "@/components/strands/Board";
 import { wordFromPath } from "@/lib/strands/grid";
+import { hintCharge } from "@/lib/strands/hints";
 import { shoreThings } from "@/lib/strands/puzzles/shore-things";
 import { applyStep, canStep, resolvePath } from "@/lib/strands/validate";
 
@@ -20,10 +21,18 @@ export function StrandsGame() {
   const [foundIds, setFoundIds] = useState<string[]>([]);
   const [currentPath, setCurrentPath] = useState<number[]>([]);
   const [hintedId, setHintedId] = useState<string | null>(null);
+  const [usedHints, setUsedHints] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
   const [difficulty, setDifficulty] = useState<"easy" | "daily" | "hard">("easy");
   const [lastWord, setLastWord] = useState("");
+  const [banner, setBanner] = useState<"found" | "hint" | "miss" | "extra" | "idle">(
+    "idle",
+  );
+  const [missPath, setMissPath] = useState<number[]>([]);
+  const [extraPath, setExtraPath] = useState<number[]>([]);
+  const [extras, setExtras] = useState<string[]>([]);
   const pathRef = useRef<number[]>([]);
+  const flashTimer = useRef<number>(0);
 
   const found = useMemo(
     () => puzzle.words.filter((word) => foundIds.includes(word.id)),
@@ -33,8 +42,16 @@ export function StrandsGame() {
   const locked = useMemo(() => new Set(found.flatMap((word) => word.path)), [found]);
   const hinted = puzzle.words.find((word) => word.id === hintedId);
   const remaining = puzzle.words.filter((word) => !foundSet.has(word.id));
-  const preview =
-    currentPath.length > 0 ? wordFromPath(puzzle.letters, currentPath) : lastWord;
+  const extraSet = useMemo(() => new Set(extras), [extras]);
+  const charge = hintCharge(extras.length, usedHints, puzzle.wordsPerHint);
+  const liveWord =
+    currentPath.length > 0 ? wordFromPath(puzzle.letters, currentPath) : "";
+  const bannerWord = liveWord || lastWord;
+  const bannerTone = liveWord ? "guess" : banner;
+
+  useEffect(() => {
+    return () => window.clearTimeout(flashTimer.current);
+  }, []);
 
   function onCell(index: number) {
     const path = pathRef.current;
@@ -50,24 +67,57 @@ export function StrandsGame() {
     pathRef.current = [];
     setCurrentPath([]);
 
-    const result = resolvePath(puzzle, path, foundSet);
+    const result = resolvePath(puzzle, path, foundSet, extraSet);
+    window.clearTimeout(flashTimer.current);
+    setMissPath([]);
+    setExtraPath([]);
+
     if (result.kind === "theme") {
       setFoundIds((ids) =>
         ids.includes(result.word.id) ? ids : [...ids, result.word.id],
       );
       setHintedId((id) => (id === result.word.id ? null : id));
       setLastWord(result.word.word);
-      toast.success(
+      setBanner("found");
+      notice(
+        "found",
         result.word.isSpangram ? `Spangram · ${result.word.word}` : result.word.word,
       );
       return;
     }
     if (result.kind === "already-found") {
-      toast("Already found");
-    } else if (result.kind === "miss") {
-      toast(result.played);
+      setLastWord(result.word.word);
+      setBanner("found");
+      notice("found", "Already found");
+      return;
+    }
+    if (result.kind === "extra") {
+      setExtras((words) => (words.includes(result.played) ? words : [...words, result.played]));
+      setLastWord(result.played);
+      setBanner("extra");
+      setExtraPath(path);
+      notice("extra", `Extra · ${result.played}`);
+      flashTimer.current = window.setTimeout(() => setExtraPath([]), 700);
+      return;
+    }
+    if (result.kind === "already-extra") {
+      setLastWord(result.played);
+      setBanner("extra");
+      setExtraPath(path);
+      notice("extra", "Already counted");
+      flashTimer.current = window.setTimeout(() => setExtraPath([]), 500);
+      return;
+    }
+    if (result.kind === "miss") {
+      setLastWord(result.played);
+      setBanner("miss");
+      setMissPath(path);
+      notice("miss", result.played);
+      flashTimer.current = window.setTimeout(() => setMissPath([]), 650);
+      return;
     }
     setLastWord("");
+    setBanner(hintedId ? "hint" : "idle");
   }
 
   function reset() {
@@ -75,7 +125,13 @@ export function StrandsGame() {
     setFoundIds([]);
     setCurrentPath([]);
     setHintedId(null);
+    setUsedHints(0);
     setLastWord("");
+    setBanner("idle");
+    setMissPath([]);
+    setExtraPath([]);
+    setExtras([]);
+    window.clearTimeout(flashTimer.current);
   }
 
   function hint() {
@@ -84,8 +140,22 @@ export function StrandsGame() {
       toast.success("Board complete");
       return;
     }
+    if (hintedId) {
+      toast("Hint already showing");
+      return;
+    }
+    if (charge.available <= 0) {
+      const need = charge.wordsPerHint - charge.remainder;
+      toast(
+        `${charge.remainder}/${charge.wordsPerHint} extras · find ${need} more to unlock a hint`,
+      );
+      return;
+    }
+    setUsedHints((n) => n + 1);
     setHintedId(next.id);
-    toast("Hinted letters circled");
+    setLastWord("HINT");
+    setBanner("hint");
+    notice("hint", "Hinted letters circled");
   }
 
   function reveal() {
@@ -94,6 +164,9 @@ export function StrandsGame() {
     setCurrentPath([]);
     setHintedId(null);
     setLastWord("REVEALED");
+    setBanner("found");
+    setMissPath([]);
+    setExtraPath([]);
   }
 
   const complete = found.length === puzzle.words.length;
@@ -144,8 +217,13 @@ export function StrandsGame() {
           </h1>
         </div>
 
-        <p className="mt-4 min-h-7 text-center text-sm font-semibold tracking-[0.28em] text-preview">
-          {preview || (complete ? "NICE" : "\u00a0")}
+        <p
+          data-tone={
+            complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"
+          }
+          className="mt-4 min-h-7 text-center text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-strand-found data-[tone=hint]:text-hint data-[tone=miss]:text-miss data-[tone=extra]:text-extra"
+        >
+          {liveWord || lastWord || (complete ? "NICE" : "\u00a0")}
         </p>
 
         <Board
@@ -153,12 +231,18 @@ export function StrandsGame() {
           found={found}
           hinted={hinted}
           currentPath={currentPath}
+          missPath={missPath}
+          extraPath={extraPath}
           onCell={onCell}
           onRelease={onRelease}
         />
 
         <div className="mt-5 flex items-center justify-center gap-3">
-          <div className="flex gap-2">
+          <div
+            className="flex items-center gap-2"
+            role="img"
+            aria-label={`${found.length} of ${puzzle.words.length} words found${hinted ? ", one hinted" : ""}`}
+          >
             {puzzle.words.map((word) => (
               <span
                 key={word.id}
@@ -167,20 +251,30 @@ export function StrandsGame() {
                     ? word.isSpangram
                       ? "spangram"
                       : "found"
-                    : "locked"
+                    : word.id === hintedId
+                      ? "hinted"
+                      : "locked"
                 }
-                className="size-2.5 rounded-full bg-border data-[state=found]:bg-strand data-[state=spangram]:bg-strand-found"
-                title={foundSet.has(word.id) ? word.word : "Locked"}
+                className="size-3 rounded-full bg-faint/55 ring-2 ring-transparent data-[state=found]:bg-strand data-[state=found]:ring-strand data-[state=spangram]:bg-strand-found data-[state=spangram]:ring-strand-found data-[state=hinted]:bg-hint/30 data-[state=hinted]:ring-hint data-[state=hinted]:animate-pulse"
+                title={
+                  foundSet.has(word.id)
+                    ? word.word
+                    : word.id === hintedId
+                      ? "Hinted"
+                      : "Locked"
+                }
               />
             ))}
           </div>
-          <span className="text-sm text-muted">
+          <span className="text-sm tabular-nums text-muted">
             {found.length}/{puzzle.words.length}
           </span>
         </div>
 
+        <ColorKey extras={extras.length} wordsPerHint={puzzle.wordsPerHint} />
+
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <ChromeButton onClick={hint}>Hint</ChromeButton>
+          <HintButton charge={charge} onClick={hint} />
           <ChromeButton onClick={reset}>
             <RotateCcw className="size-3.5" />
             Reset
@@ -215,8 +309,8 @@ export function StrandsGame() {
           <h2 className="font-serif text-xl text-foreground">Strands: uncover the theme</h2>
           <p className="mt-2 max-w-prose text-sm leading-6">
             Drag through adjacent letters — including diagonals — to find every theme
-            word. The spangram stretches across the board and names the theme. This
-            POC has one packed 6×8 puzzle; extra-word hints and persistence come next.
+            word. Real words that are not on the theme list are extras: they fill the
+            Hint meter. {puzzle.wordsPerHint} extras unlock one hint.
           </p>
         </section>
       </main>
@@ -231,6 +325,10 @@ export function StrandsGame() {
               <li>Theme words use every letter on the board exactly once.</li>
               <li>The spangram is the long word that captures the theme.</li>
               <li>Backtrack by returning to the previous letter.</li>
+              <li>
+                Find {puzzle.wordsPerHint} extra words (valid, but not theme words)
+                to fill the Hint button and unlock a circled path.
+              </li>
             </ul>
             <p className="mt-4 text-sm text-faint">
               Theme words: TOWEL, WAVE, SURFING, SHELL, CASTLE, SUNGLASSES, and the
@@ -247,6 +345,103 @@ export function StrandsGame() {
         </div>
       </Dialog>
     </div>
+  );
+}
+
+function ColorKey({
+  extras,
+  wordsPerHint,
+}: {
+  extras: number;
+  wordsPerHint: number;
+}) {
+  const items = [
+    { tone: "found", label: "Theme" },
+    { tone: "spangram", label: "Spangram" },
+    { tone: "extra", label: "Extra" },
+    { tone: "hint", label: "Hint" },
+    { tone: "miss", label: "Not a word" },
+  ] as const;
+
+  return (
+    <div className="mx-auto mt-4 flex max-w-sm flex-col items-center gap-2">
+      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[0.7rem] text-muted">
+        {items.map((item) => (
+          <li key={item.tone} className="inline-flex items-center gap-1.5">
+            <span
+              data-tone={item.tone}
+              className="size-2.5 rounded-full bg-faint data-[tone=found]:bg-strand data-[tone=spangram]:bg-strand-found data-[tone=extra]:bg-extra data-[tone=hint]:bg-hint data-[tone=miss]:bg-miss"
+            />
+            {item.label}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[0.7rem] text-faint">
+        {extras === 1 ? "1 extra" : `${extras} extras`} · {wordsPerHint} unlock a
+        hint
+      </p>
+    </div>
+  );
+}
+
+function notice(kind: "found" | "hint" | "miss" | "extra" | "info", message: string) {
+  const color =
+    kind === "found"
+      ? "var(--strand-found)"
+      : kind === "hint"
+        ? "var(--hint)"
+        : kind === "miss"
+          ? "var(--miss)"
+          : kind === "extra"
+            ? "var(--extra)"
+            : "var(--foreground)";
+  toast(message, {
+    style: {
+      background: "var(--surface-raised)",
+      color,
+      border: `1px solid ${color}`,
+      fontFamily: "var(--font-sans)",
+    },
+  });
+}
+
+function HintButton({
+  charge,
+  onClick,
+}: {
+  charge: ReturnType<typeof hintCharge>;
+  onClick: () => void;
+}) {
+  const ready = charge.available > 0;
+  const percent = Math.round(charge.progress * 100);
+  const label = ready
+    ? `Hint ready, ${charge.available} available`
+    : `Hint ${percent}% · ${charge.remainder} of ${charge.wordsPerHint} extras`;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      data-ready={ready ? "true" : undefined}
+      className="relative inline-flex overflow-hidden rounded-full bg-surface px-4 py-2 text-sm font-medium text-foreground ring-1 ring-border data-[ready=true]:text-background data-[ready=true]:ring-hint"
+    >
+      <span
+        aria-hidden
+        className="absolute inset-0 origin-left bg-hint/35 transition-transform duration-200 ease-out data-[ready=true]:bg-hint"
+        data-ready={ready ? "true" : undefined}
+        style={{ transform: `scaleX(${charge.progress})` }}
+      />
+      <span className="relative inline-flex items-center gap-1.5">
+        Hint
+        <span
+          data-ready={ready ? "true" : undefined}
+          className="tabular-nums text-xs text-muted data-[ready=true]:text-background/80"
+        >
+          {ready ? charge.available : `${percent}%`}
+        </span>
+      </span>
+    </button>
   );
 }
 

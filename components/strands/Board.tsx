@@ -8,13 +8,16 @@ type BoardProps = {
   found: ThemeWord[];
   hinted?: ThemeWord;
   currentPath: number[];
+  missPath?: number[];
+  extraPath?: number[];
   onCell: (index: number) => void;
   onRelease: () => void;
 };
 
 const BLOB_R = 0.24;
 const PATH_W = BLOB_R * 2;
-const HINT_R = 0.28;
+const HINT_R = 0.27;
+const HINT_W = 0.032;
 
 function centers(path: number[]) {
   return path.map((index) => {
@@ -29,11 +32,15 @@ export function Board({
   found,
   hinted,
   currentPath,
+  missPath = [],
+  extraPath = [],
   onCell,
   onRelease,
 }: BoardProps) {
   const foundSet = new Set(found.flatMap((word) => word.path));
   const currentSet = new Set(currentPath);
+  const missSet = new Set(missPath);
+  const extraSet = new Set(extraPath);
   const hintSet = new Set(hinted?.path ?? []);
 
   function handlePoint(event: React.PointerEvent<HTMLDivElement>) {
@@ -97,13 +104,13 @@ export function Board({
                 cx={(index % COLS) + 0.5}
                 cy={Math.floor(index / COLS) + 0.5}
                 r={HINT_R}
-                strokeWidth="0.04"
+                strokeWidth={HINT_W}
               />
             ))}
           </g>
         ) : null}
         {currentPath.length > 0 ? (
-          <g>
+          <g data-kind="guess">
             <polyline
               points={centers(currentPath).join(" ")}
               className="fill-none stroke-strand-path"
@@ -122,19 +129,71 @@ export function Board({
             ))}
           </g>
         ) : null}
+        {extraPath.length > 0 ? (
+          <g data-kind="extra" className="fill-extra stroke-extra">
+            <polyline
+              points={centers(extraPath).join(" ")}
+              className="fill-none"
+              strokeWidth={PATH_W}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {extraPath.map((index) => (
+              <circle
+                key={index}
+                cx={(index % COLS) + 0.5}
+                cy={Math.floor(index / COLS) + 0.5}
+                r={BLOB_R}
+                className="stroke-none"
+              />
+            ))}
+          </g>
+        ) : null}
+        {missPath.length > 0 ? (
+          <g data-kind="miss" className="fill-miss stroke-miss">
+            <polyline
+              points={centers(missPath).join(" ")}
+              className="fill-none"
+              strokeWidth={PATH_W}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {missPath.map((index) => (
+              <circle
+                key={index}
+                cx={(index % COLS) + 0.5}
+                cy={Math.floor(index / COLS) + 0.5}
+                r={BLOB_R}
+                className="stroke-none"
+              />
+            ))}
+          </g>
+        ) : null}
       </svg>
 
       <div className="relative grid h-full grid-cols-6 grid-rows-8">
         {Array.from({ length: letters.length }, (_, index) => {
           const locked = foundSet.has(index);
           const active = currentSet.has(index);
-          const hintedCell = hintSet.has(index) && !locked;
-          const tone = locked || active ? "lit" : hintedCell ? "hint" : "idle";
+          const missed = missSet.has(index) && !locked;
+          const extra = extraSet.has(index) && !locked && !missed;
+          const hintedCell = hintSet.has(index) && !locked && !missed && !extra;
+          const tone = locked
+            ? "found"
+            : missed
+              ? "miss"
+              : extra
+                ? "extra"
+                : active
+                  ? "guess"
+                  : hintedCell
+                    ? "hint"
+                    : "idle";
           return (
             <span
               key={index}
               data-tone={tone}
-              className="flex items-center justify-center text-[1.35rem] font-semibold tracking-wide text-muted data-[tone=lit]:text-foreground data-[tone=hint]:text-hint"
+              className="flex items-center justify-center text-[1.35rem] font-semibold tracking-wide text-muted data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
             >
               {letters[index]}
             </span>

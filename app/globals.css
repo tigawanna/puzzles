@@ -13,8 +13,10 @@
   --strand-found: oklch(0.38 0.1 155);
   --strand-active: oklch(0.34 0.07 215);
   --strand-path: oklch(0.36 0.08 205);
-  --hint: oklch(0.62 0.1 80);
+  --hint: oklch(0.78 0.14 80);
   --preview: oklch(0.78 0.05 200);
+  --miss: oklch(0.62 0.14 25);
+  --extra: oklch(0.58 0.1 280);
   --accent: oklch(0.64 0.21 35);
   --on-accent: oklch(0.99 0.01 90);
 }
@@ -33,6 +35,8 @@
   --color-strand-path: var(--strand-path);
   --color-hint: var(--hint);
   --color-preview: var(--preview);
+  --color-miss: var(--miss);
+  --color-extra: var(--extra);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --font-sans: var(--font-manrope);

@@ -1,3 +1,4 @@
+import { isExtraWord } from "./dictionary";
 import { areAdjacent, wordFromPath } from "./grid";
 import type { Puzzle, ResolveResult, ThemeWord } from "./types";
 
@@ -34,6 +35,7 @@ export function resolvePath(
   puzzle: Puzzle,
   path: number[],
   foundIds: Set<string>,
+  extras: Set<string> = new Set(),
 ): ResolveResult {
   if (path.length < 4) return { kind: "too-short" };
 
@@ -48,6 +50,12 @@ export function resolvePath(
   if (byLetters) {
     if (foundIds.has(byLetters.id)) return { kind: "already-found", word: byLetters };
     return { kind: "miss", played };
+  }
+
+  const themeWords = new Set(puzzle.words.map((word) => word.word));
+  if (isExtraWord(played, themeWords)) {
+    if (extras.has(played)) return { kind: "already-extra", played };
+    return { kind: "extra", played };
   }
 
   return { kind: "miss", played };

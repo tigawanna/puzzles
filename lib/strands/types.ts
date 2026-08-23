@@ -16,10 +16,14 @@ export type Puzzle = {
   difficulty: "easy" | "daily" | "hard";
   letters: string;
   words: ThemeWord[];
+  /** Extra (non-theme) words that must be found to unlock one hint. */
+  wordsPerHint: number;
 };
 
 export type ResolveResult =
   | { kind: "theme"; word: ThemeWord }
   | { kind: "already-found"; word: ThemeWord }
+  | { kind: "extra"; played: string }
+  | { kind: "already-extra"; played: string }
   | { kind: "too-short" }
   | { kind: "miss"; played: string };

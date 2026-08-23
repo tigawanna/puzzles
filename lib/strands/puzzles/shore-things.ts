@@ -10,6 +10,7 @@ export const shoreThings: Puzzle = {
   theme: "SHORE THINGS",
   date: "May 17, 2026",
   difficulty: "easy",
+  wordsPerHint: 3,
   letters: "TOWELWRUSEVAFINGSHSACLLETLESUNESSALGSSHORESGNIHT",
   words: [
     { id: "towel", word: "TOWEL", path: [0, 1, 2, 3, 4], isSpangram: false },
