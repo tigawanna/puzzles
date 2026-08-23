@@ -1,4 +1,4 @@
-import { CELL_COUNT, COLS, ROWS } from "./types";
+import { COLS, ROWS } from "./types";
 
 export function rowOf(index: number) {
   return Math.floor(index / COLS);
@@ -67,10 +67,6 @@ export function usedCells(paths: number[][]) {
 
 export function coverageIssues(paths: number[][]): string[] {
   const issues: string[] = [];
-  const used = usedCells(paths);
-  if (used.size !== CELL_COUNT) {
-    issues.push(`Theme words cover ${used.size} of ${CELL_COUNT} cells`);
-  }
   const seen = new Set<number>();
   for (const path of paths) {
     for (const index of path) {

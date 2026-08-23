@@ -16,7 +16,7 @@
         3,
         4
       ],
-      "isSpangram": false
+      "isSpangram": true
     },
     {
       "id": "wave",
@@ -101,7 +101,7 @@
         43,
         42
       ],
-      "isSpangram": true
+      "isSpangram": false
     }
   ]
 }

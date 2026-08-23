@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { EditorBoard } from "@/components/strands/EditorBoard";
 import {
@@ -24,11 +24,25 @@ export function PuzzleEditor() {
   const [letters, setLetters] = useState("".padEnd(CELL_COUNT, " "));
   const [words, setWords] = useState<ThemeWord[]>([]);
   const [currentPath, setCurrentPath] = useState<number[]>([]);
-  const [mode, setMode] = useState<"type" | "trace">("type");
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [showGaps, setShowGaps] = useState(true);
   const [nextIsSpangram, setNextIsSpangram] = useState(false);
   const [pendingWord, setPendingWord] = useState("");
   const [saving, setSaving] = useState(false);
   const pathRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (pathRef.current.length === 0 && selectedIndex == null) return;
+      event.preventDefault();
+      clearPath();
+      setPendingWord("");
+      setSelectedIndex(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedIndex]);
 
   const locked = useMemo(() => new Set(words.flatMap((word) => word.path)), [words]);
   const draft = useMemo(
@@ -45,6 +59,8 @@ export function PuzzleEditor() {
   );
   const issues = puzzleIssues(draft);
   const emptyCount = [...letters].filter((ch) => ch === " ").length;
+  const gapCount = CELL_COUNT - locked.size;
+  const themeCellCount = locked.size;
   const liveWord =
     currentPath.length > 0 ? wordFromPath(letters, currentPath).replace(/ /g, "·") : "";
 
@@ -54,6 +70,7 @@ export function PuzzleEditor() {
     const next = applyStep(path, index);
     pathRef.current = next;
     setCurrentPath(next);
+    setSelectedIndex(null);
   }
 
   function clearPath() {
@@ -63,9 +80,11 @@ export function PuzzleEditor() {
 
   function setCellLetter(index: number, letter: string) {
     if (locked.has(index)) return;
-    const chars = letters.padEnd(CELL_COUNT, " ").split("");
-    chars[index] = letter ? letter.toUpperCase() : " ";
-    setLetters(chars.join(""));
+    setLetters((prev) => {
+      const chars = prev.padEnd(CELL_COUNT, " ").split("");
+      chars[index] = letter ? letter.toUpperCase() : " ";
+      return chars.join("");
+    });
   }
 
   function commitPath(path: number[], wordOverride?: string) {
@@ -129,8 +148,21 @@ export function PuzzleEditor() {
   }
 
   async function publish() {
-    if (issues.length > 0) {
-      toast.error(issues[0]!);
+    const filledLetters = fillEmptyCells(letters);
+    if (filledLetters !== letters) {
+      setLetters(filledLetters);
+    }
+    const toPublish = draftPuzzle({
+      theme,
+      date,
+      difficulty,
+      wordsPerHint,
+      letters: filledLetters,
+      words,
+    });
+    const publishIssues = puzzleIssues(toPublish);
+    if (publishIssues.length > 0) {
+      toast.error(publishIssues[0]!);
       return;
     }
     setSaving(true);
@@ -138,7 +170,7 @@ export function PuzzleEditor() {
       const res = await fetch("/api/puzzles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ puzzle: draft, setCurrent: true }),
+        body: JSON.stringify({ puzzle: toPublish, setCurrent: true }),
       });
       const data = (await res.json()) as { error?: string; id?: string };
       if (!res.ok) {
@@ -237,7 +269,8 @@ export function PuzzleEditor() {
             ))}
           </div>
           <p className="text-xs text-faint">
-            id: {slugify(theme)} · {emptyCount} empty cells · {words.length} words
+            id: {slugify(theme)} · {emptyCount} empty · {themeCellCount} theme ·{" "}
+            {gapCount} noise · {words.length} words
           </p>
           {issues.length > 0 ? (
             <ul className="space-y-1 text-xs text-miss">
@@ -258,35 +291,28 @@ export function PuzzleEditor() {
         </section>
 
         <section>
-          <div className="mb-3 flex rounded-full bg-surface p-1 ring-1 ring-inset ring-border">
-            <button
-              type="button"
-              data-selected={mode === "type" ? "true" : undefined}
-              className="flex-1 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wider text-muted uppercase data-[selected=true]:bg-background data-[selected=true]:text-foreground"
-              onClick={() => {
-                setMode("type");
-                clearPath();
-              }}
-            >
-              Type letters
-            </button>
-            <button
-              type="button"
-              data-selected={mode === "trace" ? "true" : undefined}
-              className="flex-1 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wider text-muted uppercase data-[selected=true]:bg-background data-[selected=true]:text-foreground"
-              onClick={() => setMode("trace")}
-            >
-              Trace word
-            </button>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="min-h-6 flex-1 text-center text-sm font-semibold tracking-[0.28em] text-preview">
+              {liveWord || (selectedIndex != null ? "TYPE A LETTER" : "TAP TO TYPE · DRAG TO TRACE")}
+            </p>
+            {gapCount > 0 ? (
+              <button
+                type="button"
+                data-on={showGaps ? "true" : undefined}
+                className="shrink-0 rounded-full bg-surface px-3 py-1 text-[0.65rem] font-semibold tracking-wider text-muted uppercase ring-1 ring-inset ring-border data-[on=true]:text-faint"
+                onClick={() => setShowGaps((on) => !on)}
+              >
+                {showGaps ? `${gapCount} noise` : "Show noise"}
+              </button>
+            ) : null}
           </div>
-          <p className="mb-2 min-h-6 text-center text-sm font-semibold tracking-[0.28em] text-preview">
-            {liveWord || (mode === "type" ? "TYPE INTO CELLS" : "DRAG A PATH")}
-          </p>
           <EditorBoard
             letters={letters}
             words={words}
             currentPath={currentPath}
-            mode={mode}
+            selectedIndex={selectedIndex}
+            showGaps={showGaps}
+            onSelectCell={setSelectedIndex}
             onCellLetter={setCellLetter}
             onCell={onCell}
             onRelease={onRelease}
@@ -322,6 +348,17 @@ export function PuzzleEditor() {
               </button>
               <button
                 type="button"
+                disabled={currentPath.length === 0}
+                className="rounded-full bg-surface px-4 py-2 text-sm ring-1 ring-border disabled:opacity-40"
+                onClick={() => {
+                  clearPath();
+                  setPendingWord("");
+                }}
+              >
+                Clear path
+              </button>
+              <button
+                type="button"
                 className="rounded-full bg-surface px-4 py-2 text-sm ring-1 ring-border"
                 onClick={() => {
                   setLetters(fillEmptyCells(letters));
@@ -336,6 +373,7 @@ export function PuzzleEditor() {
                 onClick={() => {
                   setLetters("".padEnd(CELL_COUNT, " "));
                   setWords([]);
+                  setSelectedIndex(null);
                   clearPath();
                 }}
               >
@@ -343,9 +381,9 @@ export function PuzzleEditor() {
               </button>
             </div>
             <p className="text-xs leading-5 text-faint">
-              Type letters into cells, then switch to Trace and drag each theme word.
-              Or drag a path and type the word so those cells fill in. Every cell must
-              belong to one word before publish. The player loads{" "}
+              Tap a cell and type to set or overwrite a letter. Drag across cells to
+              trace a theme word, then commit. Use Fill remaining for random letters in
+              unused cells. The player loads{" "}
               <code className="text-muted">/puzzles/&lt;id&gt;.json</code>.
             </p>
           </div>

@@ -331,7 +331,8 @@ export function StrandsGame() {
             <DialogTitle className="font-serif text-2xl text-foreground">How to play</DialogTitle>
             <ul className="mt-4 space-y-2 text-sm leading-6 text-muted">
               <li>Drag a path of neighboring letters (8 directions).</li>
-              <li>Theme words use every letter on the board exactly once.</li>
+              <li>Find every theme word on the board.</li>
+              <li>Other letters are decoys — only theme words count.</li>
               <li>The spangram is the long word that captures the theme.</li>
               <li>Backtrack by returning to the previous letter.</li>
               <li>

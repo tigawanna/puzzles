@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { cellFromPoint } from "@/lib/strands/grid";
 import { CELL_COUNT, COLS, ROWS, type ThemeWord } from "@/lib/strands/types";
 
 const BLOB_R = 0.24;
 const PATH_W = BLOB_R * 2;
+const DRAG_PX = 8;
 
 function centers(path: number[]) {
   return path.map((index) => {
@@ -18,7 +20,9 @@ type EditorBoardProps = {
   letters: string;
   words: ThemeWord[];
   currentPath: number[];
-  mode: "type" | "trace";
+  selectedIndex: number | null;
+  showGaps?: boolean;
+  onSelectCell: (index: number) => void;
   onCellLetter: (index: number, letter: string) => void;
   onCell: (index: number) => void;
   onRelease: () => void;
@@ -28,7 +32,9 @@ export function EditorBoard({
   letters,
   words,
   currentPath,
-  mode,
+  selectedIndex,
+  showGaps = true,
+  onSelectCell,
   onCellLetter,
   onCell,
   onRelease,
@@ -36,32 +42,82 @@ export function EditorBoard({
   const locked = new Set(words.flatMap((word) => word.path));
   const currentSet = new Set(currentPath);
   const padded = letters.padEnd(CELL_COUNT, " ");
+  const typeRef = useRef<HTMLInputElement>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    cell: number | null;
+    tracing: boolean;
+  } | null>(null);
 
-  function handlePoint(event: React.PointerEvent<HTMLDivElement>) {
-    if (mode !== "trace") return;
-    if (event.buttons !== 1 && event.pointerType !== "touch") return;
+  useEffect(() => {
+    if (selectedIndex == null) return;
+    typeRef.current?.focus({ preventScroll: true });
+  }, [selectedIndex]);
+
+  function cellAt(event: React.PointerEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
-    const index = cellFromPoint(event.clientX, event.clientY, rect);
-    if (index == null) return;
-    onCell(index);
+    return cellFromPoint(event.clientX, event.clientY, rect);
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 && event.pointerType !== "touch") return;
+    const index = cellAt(event);
+    drag.current = {
+      x: event.clientX,
+      y: event.clientY,
+      cell: index,
+      tracing: false,
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const state = drag.current;
+    if (!state) return;
+    if (event.buttons !== 1 && event.pointerType !== "touch") return;
+
+    const dist = Math.hypot(event.clientX - state.x, event.clientY - state.y);
+    if (!state.tracing && dist < DRAG_PX) return;
+
+    if (!state.tracing) {
+      state.tracing = true;
+      if (state.cell != null) onCell(state.cell);
+    }
+
+    const index = cellAt(event);
+    if (index != null) onCell(index);
+  }
+
+  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    const state = drag.current;
+    drag.current = null;
+    if (!state) return;
+
+    if (!state.tracing) {
+      const index = cellAt(event) ?? state.cell;
+      if (index != null && !locked.has(index)) {
+        onSelectCell(index);
+        typeRef.current?.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    onRelease();
   }
 
   return (
     <div
       data-board
       className="relative mx-auto aspect-6/8 w-full max-w-88 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border"
-      onPointerDown={(event) => {
-        if (mode !== "trace") return;
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          /* ignore */
-        }
-        handlePoint(event);
-      }}
-      onPointerMove={handlePoint}
-      onPointerUp={mode === "trace" ? onRelease : undefined}
-      onPointerCancel={mode === "trace" ? onRelease : undefined}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
     >
       <svg
         viewBox={`0 0 ${COLS} ${ROWS}`}
@@ -112,6 +168,22 @@ export function EditorBoard({
             ))}
           </g>
         ) : null}
+        {showGaps ? (
+          <g className="fill-none stroke-faint">
+            {Array.from({ length: CELL_COUNT }, (_, index) => index)
+              .filter((index) => !locked.has(index))
+              .map((index) => (
+                <circle
+                  key={index}
+                  cx={(index % COLS) + 0.5}
+                  cy={Math.floor(index / COLS) + 0.5}
+                  r={0.28}
+                  strokeWidth={0.035}
+                  strokeDasharray="0.1 0.08"
+                />
+              ))}
+          </g>
+        ) : null}
       </svg>
 
       <div className="relative grid h-full grid-cols-6 grid-rows-8">
@@ -119,30 +191,52 @@ export function EditorBoard({
           const letter = padded[index] === " " ? "" : padded[index];
           const isLocked = locked.has(index);
           const active = currentSet.has(index);
+          const selected = selectedIndex === index;
+          const isGap = showGaps && !isLocked && !active;
           return (
-            <label
+            <div
               key={index}
-              data-tone={isLocked ? "found" : active ? "guess" : "idle"}
-              className="flex items-center justify-center"
+              data-tone={
+                isLocked
+                  ? "found"
+                  : active
+                    ? "guess"
+                    : selected
+                      ? "selected"
+                      : isGap
+                        ? "gap"
+                        : "idle"
+              }
+              className="m-0.75 flex size-[calc(100%-6px)] items-center justify-center rounded-md bg-background text-[1.35rem] font-semibold uppercase tracking-wide text-muted ring-1 ring-inset ring-border data-[tone=found]:bg-strand/40 data-[tone=found]:text-foreground data-[tone=found]:ring-strand data-[tone=guess]:bg-strand-active/50 data-[tone=guess]:text-foreground data-[tone=guess]:ring-preview data-[tone=gap]:ring-faint/80 data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview"
+              aria-label={`Cell ${index + 1}${letter ? `: ${letter}` : ""}`}
             >
-              <span className="sr-only">Cell {index + 1}</span>
-              <input
-                value={letter}
-                maxLength={1}
-                disabled={mode === "trace" || isLocked}
-                autoComplete="off"
-                spellCheck={false}
-                className="m-[3px] size-[calc(100%-6px)] appearance-none rounded-md border-0 bg-background text-center text-[1.35rem] font-semibold uppercase tracking-wide text-muted caret-foreground outline-none ring-1 ring-inset ring-border disabled:pointer-events-none data-[tone=found]:bg-strand/40 data-[tone=found]:text-foreground data-[tone=found]:ring-strand data-[tone=guess]:bg-strand-active/50 data-[tone=guess]:text-foreground data-[tone=guess]:ring-preview focus-visible:ring-2 focus-visible:ring-preview"
-                data-tone={isLocked ? "found" : active ? "guess" : "idle"}
-                onChange={(event) => {
-                  const next = event.target.value.replace(/[^a-zA-Z]/g, "").slice(-1);
-                  onCellLetter(index, next);
-                }}
-              />
-            </label>
+              {letter}
+            </div>
           );
         })}
       </div>
+
+      <input
+        ref={typeRef}
+        aria-label="Selected cell letter"
+        value=""
+        autoComplete="off"
+        spellCheck={false}
+        className="pointer-events-none absolute h-px w-px opacity-0"
+        onChange={() => {}}
+        onKeyDown={(event) => {
+          if (selectedIndex == null || locked.has(selectedIndex)) return;
+          if (event.key === "Backspace" || event.key === "Delete") {
+            event.preventDefault();
+            onCellLetter(selectedIndex, "");
+            return;
+          }
+          if (event.key.length === 1 && /[a-zA-Z]/.test(event.key)) {
+            event.preventDefault();
+            onCellLetter(selectedIndex, event.key);
+          }
+        }}
+      />
     </div>
   );
 }
