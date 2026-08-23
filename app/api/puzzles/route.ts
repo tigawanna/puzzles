@@ -1,32 +1,25 @@
 import { NextResponse } from "next/server";
-import { puzzleIssues } from "@/lib/strands/author";
-import { readIndex, writePuzzle } from "@/lib/strands/store";
-import type { Puzzle } from "@/lib/strands/types";
+import { getGameRepository } from "@/lib/strands/persistence/server";
+import { readIndex } from "@/lib/strands/store";
 
+/** Legacy index — prefer GET /api/games */
 export async function GET() {
   try {
-    const index = await readIndex();
-    return NextResponse.json(index);
+    const list = await getGameRepository().list({ status: "available" });
+    return NextResponse.json({
+      current: list.current,
+      puzzles: list.games.map((game) => ({
+        id: game.id,
+        theme: game.theme,
+        date: game.date,
+        difficulty: game.difficulty,
+      })),
+    });
   } catch {
-    return NextResponse.json(
-      { current: "", puzzles: [] },
-      { status: 200 },
-    );
+    try {
+      return NextResponse.json(await readIndex());
+    } catch {
+      return NextResponse.json({ current: "", puzzles: [] });
+    }
   }
-}
-
-export async function POST(request: Request) {
-  const body = (await request.json()) as { puzzle?: Puzzle; setCurrent?: boolean };
-  const puzzle = body.puzzle;
-  if (!puzzle) {
-    return NextResponse.json({ error: "Missing puzzle" }, { status: 400 });
-  }
-
-  const issues = puzzleIssues(puzzle);
-  if (issues.length > 0) {
-    return NextResponse.json({ error: issues[0], issues }, { status: 400 });
-  }
-
-  const index = await writePuzzle(puzzle, body.setCurrent !== false);
-  return NextResponse.json({ ok: true, index, id: puzzle.id });
 }

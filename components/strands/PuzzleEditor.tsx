@@ -5,6 +5,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { EditorBoard } from "@/components/strands/EditorBoard";
 import {
+  adminDraftToEditorState,
+  defaultAdminDraft,
+  useDebouncedAdminPersist,
+  usePersistedAdminDraft,
+} from "@/lib/strands/db/hooks";
+import {
   draftPuzzle,
   fillEmptyCells,
   puzzleIssues,
@@ -12,24 +18,62 @@ import {
   wordId,
 } from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
+import { gameRowFromPuzzle } from "@/lib/strands/persistence/types";
 import { shoreThings } from "@/lib/strands/puzzles/shore-things";
 import { CELL_COUNT, type Puzzle, type ThemeWord } from "@/lib/strands/types";
 import { applyStep, canStep } from "@/lib/strands/validate";
 
+const initial = defaultAdminDraft();
+
 export function PuzzleEditor() {
-  const [theme, setTheme] = useState("SHORE THINGS");
-  const [date, setDate] = useState("May 17, 2026");
-  const [difficulty, setDifficulty] = useState<Puzzle["difficulty"]>("easy");
-  const [wordsPerHint, setWordsPerHint] = useState(3);
-  const [letters, setLetters] = useState("".padEnd(CELL_COUNT, " "));
-  const [words, setWords] = useState<ThemeWord[]>([]);
+  const [theme, setTheme] = useState(initial.theme);
+  const [date, setDate] = useState(initial.date);
+  const [difficulty, setDifficulty] = useState<Puzzle["difficulty"]>(initial.difficulty);
+  const [wordsPerHint, setWordsPerHint] = useState(initial.wordsPerHint);
+  const [letters, setLetters] = useState(initial.letters);
+  const [words, setWords] = useState<ThemeWord[]>(initial.words);
   const [currentPath, setCurrentPath] = useState<number[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [showGaps, setShowGaps] = useState(true);
   const [nextIsSpangram, setNextIsSpangram] = useState(false);
   const [pendingWord, setPendingWord] = useState("");
   const [saving, setSaving] = useState(false);
+  const [persistReady, setPersistReady] = useState(false);
   const pathRef = useRef<number[]>([]);
+  const hydrated = useRef(false);
+  const { draft: savedDraft, clear: clearSavedDraft } = usePersistedAdminDraft();
+
+  useEffect(() => {
+    if (hydrated.current) return;
+    if (!savedDraft) {
+      setPersistReady(true);
+      return;
+    }
+    const state = adminDraftToEditorState(savedDraft);
+    setTheme(state.theme);
+    setDate(state.date);
+    setDifficulty(state.difficulty);
+    setWordsPerHint(state.wordsPerHint);
+    setLetters(state.letters);
+    setWords(state.words);
+    hydrated.current = true;
+    setPersistReady(true);
+    toast("Restored your local draft");
+  }, [savedDraft]);
+
+  useDebouncedAdminPersist(
+    { theme, date, difficulty, wordsPerHint, letters, words },
+    persistReady,
+  );
+
+  useEffect(() => {
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (words.length === 0 && letters.trim() === "") return;
+      event.preventDefault();
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [letters, words.length]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -147,6 +191,39 @@ export function PuzzleEditor() {
     toast("Loaded shore-things");
   }
 
+  async function saveDraftRemote() {
+    const filledLetters = fillEmptyCells(letters);
+    if (filledLetters !== letters) setLetters(filledLetters);
+    const puzzle = draftPuzzle({
+      theme,
+      date,
+      difficulty,
+      wordsPerHint,
+      letters: filledLetters,
+      words,
+    });
+    setSaving(true);
+    try {
+      const res = await fetch("/api/games", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          game: gameRowFromPuzzle(puzzle, "draft"),
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast.error(data.error ?? "Could not save draft");
+        return;
+      }
+      toast.success("Draft saved on server");
+    } catch {
+      toast.error("Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function publish() {
     const filledLetters = fillEmptyCells(letters);
     if (filledLetters !== letters) {
@@ -167,7 +244,7 @@ export function PuzzleEditor() {
     }
     setSaving(true);
     try {
-      const res = await fetch("/api/puzzles", {
+      const res = await fetch("/api/games", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ puzzle: toPublish, setCurrent: true }),
@@ -177,7 +254,8 @@ export function PuzzleEditor() {
         toast.error(data.error ?? "Could not save");
         return;
       }
-      toast.success(`Published /puzzles/${data.id}.json`);
+      clearSavedDraft();
+      toast.success(`Published · ${data.id}`);
     } catch {
       toast.error("Save failed");
     } finally {
@@ -213,6 +291,14 @@ export function PuzzleEditor() {
             onClick={loadExample}
           >
             Load example
+          </button>
+          <button
+            type="button"
+            className="rounded-full bg-surface px-3.5 py-1.5 text-sm ring-1 ring-border disabled:opacity-50"
+            disabled={saving}
+            onClick={saveDraftRemote}
+          >
+            Save draft
           </button>
           <button
             type="button"
@@ -383,8 +469,9 @@ export function PuzzleEditor() {
             <p className="text-xs leading-5 text-faint">
               Tap a cell and type to set or overwrite a letter. Drag across cells to
               trace a theme word, then commit. Use Fill remaining for random letters in
-              unused cells. The player loads{" "}
-              <code className="text-muted">/puzzles/&lt;id&gt;.json</code>.
+              unused cells. Progress auto-saves locally; use Save draft for the server
+              or Publish when ready. Players load{" "}
+              <code className="text-muted">/api/games/current</code>.
             </p>
           </div>
         </section>

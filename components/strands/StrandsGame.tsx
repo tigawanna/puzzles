@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Board } from "@/components/strands/Board";
+import { useDebouncedPlayerPersist, usePersistedPlayerProgress } from "@/lib/strands/db/hooks";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
 import { loadPublishedPuzzle } from "@/lib/strands/load";
@@ -35,6 +36,20 @@ export function StrandsGame() {
   const [extras, setExtras] = useState<string[]>([]);
   const pathRef = useRef<number[]>([]);
   const flashTimer = useRef<number>(0);
+  const restoredProgress = useRef(false);
+  const { progress: savedProgress, clear: clearProgress } =
+    usePersistedPlayerProgress(puzzle.id);
+
+  useDebouncedPlayerPersist(
+    puzzle.id,
+    {
+      foundIds,
+      extras,
+      usedHints,
+      hintedId,
+    },
+    Boolean(puzzle.id),
+  );
 
   const found = useMemo(
     () => puzzle.words.filter((word) => foundIds.includes(word.id)),
@@ -62,6 +77,20 @@ export function StrandsGame() {
       window.clearTimeout(flashTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    restoredProgress.current = false;
+  }, [puzzle.id]);
+
+  useEffect(() => {
+    if (restoredProgress.current || !savedProgress) return;
+    if (savedProgress.puzzleId !== puzzle.id) return;
+    restoredProgress.current = true;
+    setFoundIds(savedProgress.foundIds);
+    setExtras(savedProgress.extras);
+    setUsedHints(savedProgress.usedHints);
+    setHintedId(savedProgress.hintedId);
+  }, [savedProgress, puzzle.id]);
 
   function onCell(index: number) {
     const path = pathRef.current;
@@ -141,6 +170,7 @@ export function StrandsGame() {
     setMissPath([]);
     setExtraPath([]);
     setExtras([]);
+    clearProgress();
     window.clearTimeout(flashTimer.current);
   }
 
