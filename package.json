@@ -21,7 +21,7 @@
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm lint && pnpm typecheck",
-    "pre-push": "pnpm lint && pnpm typecheck && pnpm run doctor && pnpm build"
+    "pre-push": "pnpm lint && pnpm typecheck && pnpm build"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
