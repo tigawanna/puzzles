@@ -3,6 +3,7 @@ import "server-only";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createRemoteDb } from "@/lib/db/http-client";
 import { createLocalDb } from "@/lib/db/local-client";
 import * as schema from "@/lib/db/schema";
@@ -13,8 +14,12 @@ type AppDatabase = ReturnType<typeof createLocalDb> | ReturnType<typeof createRe
 
 export type { AppDatabase };
 
-/** Pre-Drizzle JSON store — only read once to seed an empty local DB. */
-const LEGACY_JSON = path.join(process.cwd(), "data", "games.json");
+/** Anchored to this file — avoids `process.cwd()` which Next traces as the whole project. */
+const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.join(MODULE_DIR, "../..");
+const DATA_DIR = path.join(PROJECT_ROOT, "data");
+const MIGRATIONS_DIR = path.join(PROJECT_ROOT, "drizzle");
+const LEGACY_JSON = path.join(DATA_DIR, "games.json");
 
 let db: AppDatabase | null = null;
 let initPromise: Promise<AppDatabase> | null = null;
@@ -24,13 +29,12 @@ export function databaseUrl() {
 }
 
 /**
- * `file:./data/puzzles.db` → absolute `file:` URL so libSQL opens the same
- * path regardless of process cwd (same idea as tigawanna migrate helpers).
+ * `file:./data/puzzles.db` → absolute `file:` under the project root.
  */
 export function resolveDatabaseUrl(url: string) {
   if (!url.startsWith("file:")) return url;
   const raw = url.slice("file:".length);
-  const absolute = path.isAbsolute(raw) ? raw : path.resolve(process.cwd(), raw);
+  const absolute = path.isAbsolute(raw) ? raw : path.join(PROJECT_ROOT, raw);
   return `file:${absolute}`;
 }
 
@@ -92,7 +96,7 @@ async function initialize(): Promise<AppDatabase> {
   // do not migrate on every serverless cold start (tigawanna: push: false).
   if (!remote) {
     await migrate(database, {
-      migrationsFolder: path.join(process.cwd(), "drizzle"),
+      migrationsFolder: MIGRATIONS_DIR,
     });
     const rows = await database.select().from(schema.games).all();
     if (rows.length === 0) await importLegacyJson(database);
