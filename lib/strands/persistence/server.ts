@@ -14,7 +14,7 @@ export {
 
 let repository: GameRepository | null = null;
 
-/** Server persistence — SQLite via Drizzle. Swap the repository impl without touching callers. */
+/** Server persistence — local SQLite or Turso via Drizzle/libSQL (HTTP vs native). */
 export function getGameRepository(): GameRepository {
   if (!repository) repository = new DrizzleGameRepository();
   return repository;
