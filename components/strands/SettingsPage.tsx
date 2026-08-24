@@ -2,19 +2,13 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useSettingsStore } from "@/lib/strands/stores/settings-store";
+import { useIsClient } from "@/lib/strands/use-is-client";
 
 export function SettingsPage() {
   const hapticsEnabled = useSettingsStore((state) => state.hapticsEnabled);
   const setHapticsEnabled = useSettingsStore((state) => state.setHapticsEnabled);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setReady(true);
-  }, []);
-
-  // Persist may rehydrate before React hydrates — keep SSR/first paint stable.
+  const ready = useIsClient();
   const on = ready ? hapticsEnabled : true;
 
   return (

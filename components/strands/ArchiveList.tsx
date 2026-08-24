@@ -1,25 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { readProgress, type ProgressSnapshot } from "@/lib/strands/player-progress";
 import type { PuzzleListItem } from "@/lib/strands/types";
+import { useIsClient } from "@/lib/strands/use-is-client";
 
 type ArchiveListProps = {
   games: PuzzleListItem[];
 };
 
 export function ArchiveList({ games }: ArchiveListProps) {
-  const [progress, setProgress] = useState<Record<string, ProgressSnapshot>>({});
-
-  useEffect(() => {
+  const ready = useIsClient();
+  const progress = useMemo(() => {
+    if (!ready) return {} as Record<string, ProgressSnapshot>;
     const next: Record<string, ProgressSnapshot> = {};
     for (const game of games) {
       const snap = readProgress(game.id);
       if (snap) next[game.id] = snap;
     }
-    setProgress(next);
-  }, [games]);
+    return next;
+  }, [games, ready]);
 
   const groups = useMemo(() => groupByDate(games), [games]);
 
@@ -56,7 +57,10 @@ export function ArchiveList({ games }: ArchiveListProps) {
                     </div>
                     <div className="shrink-0 text-right text-xs tabular-nums text-muted">
                       {snap ? (
-                        <span data-done={done ? "true" : undefined} className="data-[done=true]:text-found-ink">
+                        <span
+                          data-done={done ? "true" : undefined}
+                          className="data-[done=true]:text-found-ink"
+                        >
                           {snap.foundCount}/{game.wordCount}
                           {done ? " · done" : ""}
                         </span>
