@@ -1,14 +1,24 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { HelpCircle, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
+import {
+  Check,
+  HelpCircle,
+  Lightbulb,
+  MessageCircle,
+  Plus,
+  RotateCcw,
+  Settings,
+  Sparkles,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
-import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
 import { Board } from "@/components/strands/Board";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
+import { notify } from "@/lib/strands/notify";
 import { usePlayerStore } from "@/lib/strands/stores/player-store";
 import type { Puzzle } from "@/lib/strands/types";
 
@@ -108,27 +118,19 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           <span className="text-lg font-semibold tracking-tight">Strands</span>
         </div>
         <div className="flex items-center gap-3 text-sm text-muted">
-          <button
-            type="button"
-            className="hidden hover:text-foreground sm:inline"
-            onClick={() => toast("Community is not in this POC")}
-          >
-            Community
-          </button>
-          <button
-            type="button"
-            className="hidden hover:text-foreground sm:inline"
-            onClick={() => toast("Archive is not in this POC")}
-          >
+          <Link href="/archive" className="hover:text-foreground">
             Archive
-          </button>
+          </Link>
           <button type="button" aria-label="Help" onClick={() => setHelpOpen(true)}>
             <HelpCircle className="size-5" />
           </button>
+          <Link href="/settings" aria-label="Settings" className="hover:text-foreground">
+            <Settings className="size-5" />
+          </Link>
           <button
             type="button"
             aria-label="Feedback"
-            onClick={() => toast("Feedback is not in this POC")}
+            onClick={() => notify("info", "Feedback is not in this POC")}
           >
             <MessageCircle className="size-5" />
           </button>
@@ -152,12 +154,10 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           </h1>
         </div>
 
-        <p
-          data-tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
-          className="mt-4 min-h-7 text-center text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-strand-found data-[tone=hint]:text-hint data-[tone=miss]:text-miss data-[tone=extra]:text-extra"
-        >
-          {liveWord || lastWord || (complete ? "NICE" : "\u00a0")}
-        </p>
+        <PlayedWord
+          word={liveWord || lastWord || (complete ? "NICE" : "")}
+          tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
+        />
 
         <Board
           letters={puzzle.letters}
@@ -226,7 +226,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
               className="rounded-full px-4 py-1.5 text-xs font-semibold tracking-wider text-muted uppercase data-[selected=true]:bg-background data-[selected=true]:text-foreground"
               onClick={() => {
                 setDifficulty(level);
-                if (level !== "easy") toast("Only the easy board is in this POC");
+                if (level !== "easy") notify("info", "Only the easy board is in this POC");
               }}
             >
               {level}
@@ -274,6 +274,43 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
         </div>
       </Dialog>
     </div>
+  );
+}
+
+type PlayedTone = "found" | "hint" | "miss" | "extra" | "idle" | "guess";
+
+function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
+  const Icon =
+    tone === "found"
+      ? Check
+      : tone === "miss"
+        ? X
+        : tone === "extra"
+          ? Plus
+          : tone === "hint"
+            ? Lightbulb
+            : null;
+  const status =
+    tone === "found"
+      ? "theme word"
+      : tone === "miss"
+        ? "not a word"
+        : tone === "extra"
+          ? "extra word"
+          : tone === "hint"
+            ? "hint"
+            : undefined;
+
+  return (
+    <p
+      data-tone={tone}
+      aria-live="polite"
+      aria-label={word && status ? `${word}, ${status}` : undefined}
+      className="mt-4 flex min-h-7 items-center justify-center gap-2 text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink"
+    >
+      <span>{word || "\u00a0"}</span>
+      {word && Icon ? <Icon className="size-4 shrink-0 stroke-[2.5]" aria-hidden /> : null}
+    </p>
   );
 }
 

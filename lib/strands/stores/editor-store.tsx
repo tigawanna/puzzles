@@ -1,10 +1,11 @@
 "use client";
 
-import toast from "react-hot-toast";
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
 import { draftPuzzle, fillEmptyCells, wordId } from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
+import { haptic } from "@/lib/strands/haptics";
+import { notify } from "@/lib/strands/notify";
 import { shoreThings } from "@/lib/strands/puzzles/shore-things";
 import { defaultEditorDraft, type EditorDraftFields } from "@/lib/strands/stores/defaults";
 import { createContextStore } from "@/lib/strands/stores/create-context-store";
@@ -50,7 +51,7 @@ export type EditorState = EditorDraftFields &
     getDraftPuzzle: () => ReturnType<typeof draftPuzzle>;
   };
 
-function createEditorStore(initial: EditorDraftFields) {
+function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
   return createStore<EditorState>()(
     persist(
       (set, get) => ({
@@ -81,6 +82,7 @@ function createEditorStore(initial: EditorDraftFields) {
         onCell: (index, locked) => {
           const { currentPath } = get();
           if (!canStep(currentPath, index, locked)) return;
+          haptic("selection");
           set({
             currentPath: applyStep(currentPath, index),
             selectedIndex: null,
@@ -100,7 +102,7 @@ function createEditorStore(initial: EditorDraftFields) {
 
         commitPath: (path, locked, wordOverride) => {
           if (path.length < 4) {
-            toast.error("Words need at least 4 letters");
+            notify("miss", "Words need at least 4 letters");
             return false;
           }
           const { letters, words, nextIsSpangram } = get();
@@ -110,7 +112,7 @@ function createEditorStore(initial: EditorDraftFields) {
 
           if (wordOverride) {
             if (word.length !== path.length) {
-              toast.error(`Path is ${path.length} cells; word is ${word.length} letters`);
+              notify("miss", `Path is ${path.length} cells; word is ${word.length} letters`);
               return false;
             }
             const chars = letters.padEnd(CELL_COUNT, " ").split("");
@@ -119,7 +121,7 @@ function createEditorStore(initial: EditorDraftFields) {
             });
             nextLetters = chars.join("");
           } else if (/[^A-Z]/.test(fromGrid) || fromGrid.length !== path.length) {
-            toast.error("Type letters into the path first, or enter the word below");
+            notify("miss", "Type letters into the path first, or enter the word below");
             return false;
           } else {
             word = fromGrid;
@@ -140,7 +142,7 @@ function createEditorStore(initial: EditorDraftFields) {
             pendingWord: "",
             currentPath: [],
           });
-          toast.success(isSpangram ? `Spangram · ${word}` : word);
+          notify("found", isSpangram ? `Spangram · ${word}` : word);
           return true;
         },
 
@@ -165,12 +167,12 @@ function createEditorStore(initial: EditorDraftFields) {
             currentPath: [],
             selectedIndex: null,
           });
-          toast("Loaded shore-things");
+          notify("info", "Loaded shore-things");
         },
 
         fillRemaining: () => {
           set((state) => ({ letters: fillEmptyCells(state.letters) }));
-          toast("Filled empty cells");
+          notify("info", "Filled empty cells");
         },
 
         clearBoard: () =>
@@ -201,7 +203,14 @@ function createEditorStore(initial: EditorDraftFields) {
         },
       }),
       {
-        name: PERSIST_KEY,
+        name: persistLocal ? PERSIST_KEY : `${PERSIST_KEY}:session`,
+        storage: persistLocal
+          ? undefined
+          : {
+              getItem: () => null,
+              setItem: () => {},
+              removeItem: () => {},
+            },
         partialize: (state) => ({
           theme: state.theme,
           date: state.date,
@@ -210,16 +219,20 @@ function createEditorStore(initial: EditorDraftFields) {
           letters: state.letters,
           words: state.words,
         }),
-        merge: (persisted, current) => ({
-          ...current,
-          ...(persisted as Partial<EditorDraftFields>),
-        }),
+        merge: (persisted, current) => {
+          if (!persistLocal) return current;
+          return {
+            ...current,
+            ...(persisted as Partial<EditorDraftFields>),
+          };
+        },
         onRehydrateStorage: () => (state, error) => {
           if (error || !state) return;
           state._hasHydrated = true;
+          if (!persistLocal) return;
           const draft = state as EditorDraftFields;
           if (draft.words.length > 0 || draft.letters.trim() !== "") {
-            toast("Restored your local draft");
+            notify("info", "Restored your local draft");
           }
         },
       },
@@ -232,13 +245,17 @@ const { StoreProvider, useStoreContext } = createContextStore<EditorState>();
 export function EditorStoreProvider({
   children,
   initialDraft,
+  persistLocal = true,
 }: {
   children: React.ReactNode;
   initialDraft?: EditorDraftFields | null;
+  persistLocal?: boolean;
 }) {
   return (
     <StoreProvider
-      createStoreFn={() => createEditorStore({ ...defaultEditorDraft(), ...initialDraft })}
+      createStoreFn={() =>
+        createEditorStore({ ...defaultEditorDraft(), ...initialDraft }, persistLocal)
+      }
     >
       {children}
     </StoreProvider>

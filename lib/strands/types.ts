@@ -20,6 +20,18 @@ export type Puzzle = {
   wordsPerHint: number;
 };
 
+/** Catalog row for archive / admin games lists. */
+export type PuzzleListItem = {
+  id: string;
+  theme: string;
+  date: string;
+  difficulty: Puzzle["difficulty"];
+  wordCount: number;
+  status: "draft" | "available";
+  updatedAt: string;
+  isCurrent: boolean;
+};
+
 export type ResolveResult =
   | { kind: "theme"; word: ThemeWord }
   | { kind: "already-found"; word: ThemeWord }

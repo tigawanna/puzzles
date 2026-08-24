@@ -37,6 +37,8 @@ export async function saveDraftAction(puzzle: Puzzle): Promise<ActionResult> {
 
   const saved = await getGameRepository().upsert(gameRowFromPuzzle(puzzle, "draft"));
   revalidatePath("/admin");
+  revalidatePath("/admin/games");
+  revalidatePath(`/admin/edit/${saved.id}`);
   return { ok: true, id: saved.id };
 }
 
@@ -62,6 +64,10 @@ export async function publishPuzzleAction(puzzle: Puzzle): Promise<ActionResult>
   await repo.setCurrentAvailable(row.id);
 
   revalidatePath("/");
+  revalidatePath("/archive");
+  revalidatePath(`/play/${row.id}`);
   revalidatePath("/admin");
+  revalidatePath("/admin/games");
+  revalidatePath(`/admin/edit/${row.id}`);
   return { ok: true, id: row.id };
 }

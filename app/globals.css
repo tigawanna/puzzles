@@ -19,6 +19,24 @@
   --extra: oklch(0.58 0.1 280);
   --accent: oklch(0.64 0.21 35);
   --on-accent: oklch(0.99 0.01 90);
+  --found-95: oklch(0.95 0.04 155);
+  --found-5: oklch(0.28 0.1 155);
+  --found-edge: oklch(0.78 0.07 155);
+  --found-ink: oklch(0.82 0.11 155);
+  --miss-95: oklch(0.95 0.035 25);
+  --miss-5: oklch(0.32 0.13 25);
+  --miss-edge: oklch(0.78 0.08 25);
+  --miss-ink: oklch(0.8 0.12 25);
+  --extra-95: oklch(0.95 0.035 280);
+  --extra-5: oklch(0.32 0.12 280);
+  --extra-edge: oklch(0.78 0.07 280);
+  --extra-ink: oklch(0.8 0.1 280);
+  --hint-95: oklch(0.95 0.045 80);
+  --hint-5: oklch(0.32 0.11 80);
+  --hint-edge: oklch(0.78 0.08 80);
+  --info-95: oklch(0.94 0.025 230);
+  --info-5: oklch(0.28 0.06 230);
+  --info-edge: oklch(0.76 0.05 230);
 }
 
 @theme inline {
@@ -39,6 +57,19 @@
   --color-extra: var(--extra);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-found-95: var(--found-95);
+  --color-found-5: var(--found-5);
+  --color-found-ink: var(--found-ink);
+  --color-miss-95: var(--miss-95);
+  --color-miss-5: var(--miss-5);
+  --color-miss-ink: var(--miss-ink);
+  --color-extra-95: var(--extra-95);
+  --color-extra-5: var(--extra-5);
+  --color-extra-ink: var(--extra-ink);
+  --color-hint-95: var(--hint-95);
+  --color-hint-5: var(--hint-5);
+  --color-info-95: var(--info-95);
+  --color-info-5: var(--info-5);
   --font-sans: var(--font-manrope);
   --font-serif: var(--font-fraunces);
 }

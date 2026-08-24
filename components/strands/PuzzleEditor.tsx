@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
-import toast from "react-hot-toast";
 import { useShallow } from "zustand/react/shallow";
 import { EditorBoard } from "@/components/strands/EditorBoard";
 import { draftPuzzle, fillEmptyCells, puzzleIssues, slugify } from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
 import { publishPuzzleAction, saveDraftAction } from "@/lib/strands/actions/games";
+import { notify } from "@/lib/strands/notify";
 import { useEditorStore } from "@/lib/strands/stores/editor-store";
 import { CELL_COUNT } from "@/lib/strands/types";
 
@@ -139,12 +139,12 @@ export function PuzzleEditor() {
     try {
       const result = await saveDraftAction(puzzle);
       if (!result.ok) {
-        toast.error(result.error);
+        notify("miss", result.error);
         return;
       }
-      toast.success("Draft saved on server");
+      notify("found", "Draft saved on server");
     } catch {
-      toast.error("Save failed");
+      notify("miss", "Save failed");
     } finally {
       setSaving(false);
     }
@@ -163,20 +163,20 @@ export function PuzzleEditor() {
     });
     const publishIssues = puzzleIssues(toPublish);
     if (publishIssues.length > 0) {
-      toast.error(publishIssues[0]!);
+      notify("miss", publishIssues[0]!);
       return;
     }
     setSaving(true);
     try {
       const result = await publishPuzzleAction(toPublish);
       if (!result.ok) {
-        toast.error(result.error);
+        notify("miss", result.error);
         return;
       }
       clearPersistedDraft();
-      toast.success(`Published · ${result.id}`);
+      notify("found", `Published · ${result.id}`);
     } catch {
-      toast.error("Save failed");
+      notify("miss", "Save failed");
     } finally {
       setSaving(false);
     }
@@ -200,6 +200,9 @@ export function PuzzleEditor() {
         <div className="flex items-center gap-3">
           <Link href="/" className="text-sm text-muted hover:text-foreground">
             Play
+          </Link>
+          <Link href="/admin/games" className="text-sm text-muted hover:text-foreground">
+            Games
           </Link>
           <span className="text-lg font-semibold tracking-tight">Create</span>
         </div>
@@ -347,7 +350,7 @@ export function PuzzleEditor() {
                 className="rounded-full bg-surface px-4 py-2 text-sm ring-1 ring-border"
                 onClick={() => {
                   if (currentPath.length) commitPath(currentPath, locked, pendingWord || undefined);
-                  else toast("Trace a path first");
+                  else notify("info", "Trace a path first");
                 }}
               >
                 Commit word
