@@ -1,4 +1,4 @@
-import { COLS, ROWS } from "./types";
+import { COLS, rowCountForCellCount } from "./types";
 
 export function rowOf(index: number) {
   return Math.floor(index / COLS);
@@ -12,8 +12,8 @@ export function cellIndex(row: number, col: number) {
   return row * COLS + col;
 }
 
-export function inBounds(row: number, col: number) {
-  return row >= 0 && row < ROWS && col >= 0 && col < COLS;
+export function inBounds(row: number, col: number, rows: number) {
+  return row >= 0 && row < rows && col >= 0 && col < COLS;
 }
 
 export function areAdjacent(a: number, b: number) {
@@ -27,9 +27,14 @@ export function areAdjacent(a: number, b: number) {
  *  diagonal drag always clips a cardinal neighbor first and 8-way steps never happen. */
 const HIT_RADIUS = 0.46;
 
-export function cellFromPoint(clientX: number, clientY: number, rect: DOMRect): number | null {
+export function cellFromPoint(
+  clientX: number,
+  clientY: number,
+  rect: DOMRect,
+  rows: number,
+): number | null {
   const fx = ((clientX - rect.left) / rect.width) * COLS;
-  const fy = ((clientY - rect.top) / rect.height) * ROWS;
+  const fy = ((clientY - rect.top) / rect.height) * rows;
   const col = Math.floor(fx);
   const row = Math.floor(fy);
   let best: number | null = null;
@@ -38,7 +43,7 @@ export function cellFromPoint(clientX: number, clientY: number, rect: DOMRect): 
     for (let dc = -1; dc <= 1; dc++) {
       const r = row + dr;
       const c = col + dc;
-      if (!inBounds(r, c)) continue;
+      if (!inBounds(r, c, rows)) continue;
       const dist = Math.hypot(fx - (c + 0.5), fy - (r + 0.5));
       if (dist <= bestDist) {
         bestDist = dist;
@@ -75,4 +80,48 @@ export function coverageIssues(paths: number[][]): string[] {
 export function assertCompleteCoverage(paths: number[][]) {
   const issues = coverageIssues(paths);
   if (issues[0]) throw new Error(issues[0]);
+}
+
+export function neighborIndexes(index: number, cellCount: number) {
+  const row = rowOf(index);
+  const col = colOf(index);
+  const rows = rowCountForCellCount(cellCount);
+  const neighbors: number[] = [];
+  for (let dr = -1; dr <= 1; dr += 1) {
+    for (let dc = -1; dc <= 1; dc += 1) {
+      if (dr === 0 && dc === 0) continue;
+      const nextRow = row + dr;
+      const nextCol = col + dc;
+      if (!inBounds(nextRow, nextCol, rows)) continue;
+      neighbors.push(cellIndex(nextRow, nextCol));
+    }
+  }
+  return neighbors;
+}
+
+export function traversalForCellCount(cellCount: number, variant = 0) {
+  const rows = rowCountForCellCount(cellCount);
+  const horizontal = Array.from({ length: rows }, (_, row) => {
+    const cols = Array.from({ length: COLS }, (_, col) => col);
+    const rowCells = (row % 2 === 0 ? cols : [...cols].reverse()).map((col) => cellIndex(row, col));
+    return rowCells;
+  }).flat();
+  const vertical = Array.from({ length: COLS }, (_, col) => {
+    const rowIndexes = Array.from({ length: rows }, (_, row) => row);
+    const colCells = (col % 2 === 0 ? rowIndexes : [...rowIndexes].reverse()).map((row) =>
+      cellIndex(row, col),
+    );
+    return colCells;
+  }).flat();
+
+  switch (variant % 4) {
+    case 1:
+      return [...horizontal].reverse();
+    case 2:
+      return vertical;
+    case 3:
+      return [...vertical].reverse();
+    default:
+      return horizontal;
+  }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cellFromPoint } from "@/lib/strands/grid";
-import { CELL_COUNT, COLS, ROWS, type ThemeWord } from "@/lib/strands/types";
+import { COLS, cellCountForLetters, rowCountForLetters, type ThemeWord } from "@/lib/strands/types";
 
 const BLOB_R = 0.24;
 const PATH_W = BLOB_R * 2;
@@ -16,9 +16,9 @@ function centers(path: number[]) {
   });
 }
 
-function cellAt(event: React.PointerEvent<HTMLDivElement>) {
+function cellAt(event: React.PointerEvent<HTMLDivElement>, rows: number) {
   const rect = event.currentTarget.getBoundingClientRect();
-  return cellFromPoint(event.clientX, event.clientY, rect);
+  return cellFromPoint(event.clientX, event.clientY, rect, rows);
 }
 
 type EditorBoardProps = {
@@ -46,7 +46,9 @@ export function EditorBoard({
 }: EditorBoardProps) {
   const locked = new Set(words.flatMap((word) => word.path));
   const currentSet = new Set(currentPath);
-  const padded = letters.padEnd(CELL_COUNT, " ");
+  const cellCount = cellCountForLetters(letters);
+  const rows = rowCountForLetters(letters);
+  const padded = letters.padEnd(cellCount, " ");
   const typeRef = useRef<HTMLInputElement>(null);
   const drag = useRef<{
     x: number;
@@ -62,7 +64,7 @@ export function EditorBoard({
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 && event.pointerType !== "touch") return;
-    const index = cellAt(event);
+    const index = cellAt(event, rows);
     drag.current = {
       x: event.clientX,
       y: event.clientY,
@@ -89,7 +91,7 @@ export function EditorBoard({
       if (state.cell != null) onCell(state.cell);
     }
 
-    const index = cellAt(event);
+    const index = cellAt(event, rows);
     if (index != null) onCell(index);
   }
 
@@ -99,7 +101,7 @@ export function EditorBoard({
     if (!state) return;
 
     if (!state.tracing) {
-      const index = cellAt(event) ?? state.cell;
+      const index = cellAt(event, rows) ?? state.cell;
       if (index != null && !locked.has(index)) {
         onSelectCell(index);
         typeRef.current?.focus({ preventScroll: true });
@@ -113,14 +115,15 @@ export function EditorBoard({
   return (
     <div
       data-board
-      className="relative mx-auto aspect-6/8 w-full max-w-88 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border"
+      className="relative mx-auto w-full max-w-88 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border"
+      style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
       <svg
-        viewBox={`0 0 ${COLS} ${ROWS}`}
+        viewBox={`0 0 ${COLS} ${rows}`}
         className="pointer-events-none absolute inset-0 h-full w-full"
         aria-hidden
       >
@@ -170,7 +173,7 @@ export function EditorBoard({
         ) : null}
         {showGaps ? (
           <g className="fill-none stroke-faint">
-            {Array.from({ length: CELL_COUNT }, (_, index) => {
+            {Array.from({ length: cellCount }, (_, index) => {
               if (locked.has(index)) return null;
               return (
                 <circle
@@ -187,8 +190,11 @@ export function EditorBoard({
         ) : null}
       </svg>
 
-      <div className="relative grid h-full grid-cols-6 grid-rows-8">
-        {Array.from({ length: CELL_COUNT }, (_, index) => {
+      <div
+        className="relative grid h-full grid-cols-6"
+        style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
+      >
+        {Array.from({ length: cellCount }, (_, index) => {
           const letter = padded[index] === " " ? "" : padded[index];
           const isLocked = locked.has(index);
           const active = currentSet.has(index);

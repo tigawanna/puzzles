@@ -17,22 +17,23 @@ export const metadata: Metadata = {
   title: "Strands",
   description: "Find hidden theme words in a letter grid.",
   other: {
-    "color-scheme": "dark",
     "darkreader-lock": "1",
   },
 };
 
 export const viewport: Viewport = {
-  colorScheme: "dark",
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${fraunces.variable} h-full scheme-dark antialiased`}
+      data-theme="dark"
+      className={`${manrope.variable} ${fraunces.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-sans">
+      <body className="flex min-h-dvh flex-col font-sans">
         <Providers>{children}</Providers>
       </body>
     </html>

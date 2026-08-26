@@ -14,8 +14,8 @@ export type EditorDraftFields = {
 
 export function defaultEditorDraft(): EditorDraftFields {
   return {
-    theme: "SHORE THINGS",
-    date: "May 17, 2026",
+    theme: "",
+    date: "",
     difficulty: "easy",
     wordsPerHint: 3,
     letters: "".padEnd(CELL_COUNT, " "),

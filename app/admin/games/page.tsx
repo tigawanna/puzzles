@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { AdminGamesList } from "@/components/strands/AdminGamesList";
 import { listAdminGames } from "@/lib/strands/queries/games";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function AdminGamesPage() {
           >
             <ArrowLeft className="size-5" />
           </Link>
-          <h1 className="text-lg font-semibold tracking-tight">Games</h1>
+          <h1 className="text-lg font-semibold tracking-tight">Puzzles</h1>
         </div>
         <Link
           href="/admin"
@@ -30,40 +31,9 @@ export default async function AdminGamesPage() {
 
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-10">
         <p className="mb-6 text-sm leading-6 text-muted">
-          Drafts and published boards. Open one to edit, or publish from Create.
+          All saved puzzles. Edit one, or promote it to the live home-page board.
         </p>
-
-        {games.length === 0 ? (
-          <p className="rounded-2xl bg-surface px-4 py-8 text-center text-sm text-muted ring-1 ring-border">
-            No games saved yet.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-surface ring-1 ring-border">
-            {games.map((game) => (
-              <li key={game.id}>
-                <Link
-                  href={`/admin/edit/${game.id}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-background/40"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-serif text-lg text-foreground">{game.theme}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {game.date} · {game.difficulty}
-                      {game.isCurrent ? " · current" : ""}
-                      {` · ${game.id}`}
-                    </p>
-                  </div>
-                  <span
-                    data-status={game.status}
-                    className="shrink-0 rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold tracking-wider uppercase ring-1 ring-border data-[status=available]:bg-strand/30 data-[status=available]:text-found-ink data-[status=draft]:text-muted"
-                  >
-                    {game.status === "available" ? "live" : "draft"}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <AdminGamesList games={games} />
       </main>
     </div>
   );

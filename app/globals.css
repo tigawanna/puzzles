@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-:root {
+:root,
+[data-theme="dark"] {
   color-scheme: dark;
   --background: oklch(0.145 0.012 55);
   --foreground: oklch(0.97 0.008 90);
@@ -37,6 +38,45 @@
   --info-95: oklch(0.94 0.025 230);
   --info-5: oklch(0.28 0.06 230);
   --info-edge: oklch(0.76 0.05 230);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --background: oklch(0.985 0.004 90);
+  --foreground: oklch(0.22 0.015 55);
+  --muted: oklch(0.45 0.02 70);
+  --faint: oklch(0.62 0.015 75);
+  --surface: oklch(0.96 0.006 85);
+  --surface-raised: oklch(0.98 0.004 90);
+  --border: oklch(0.86 0.012 75);
+  --strand: oklch(0.78 0.06 215);
+  --strand-found: oklch(0.72 0.1 155);
+  --strand-active: oklch(0.82 0.05 215);
+  --strand-path: oklch(0.7 0.08 205);
+  --hint: oklch(0.62 0.14 80);
+  --preview: oklch(0.5 0.06 200);
+  --miss: oklch(0.55 0.16 25);
+  --extra: oklch(0.55 0.1 280);
+  --accent: oklch(0.58 0.2 35);
+  --on-accent: oklch(0.99 0.01 90);
+  --found-95: oklch(0.3 0.08 155);
+  --found-5: oklch(0.94 0.035 155);
+  --found-edge: oklch(0.55 0.08 155);
+  --found-ink: oklch(0.38 0.1 155);
+  --miss-95: oklch(0.3 0.1 25);
+  --miss-5: oklch(0.95 0.03 25);
+  --miss-edge: oklch(0.6 0.1 25);
+  --miss-ink: oklch(0.45 0.14 25);
+  --extra-95: oklch(0.3 0.08 280);
+  --extra-5: oklch(0.95 0.03 280);
+  --extra-edge: oklch(0.58 0.08 280);
+  --extra-ink: oklch(0.42 0.1 280);
+  --hint-95: oklch(0.32 0.1 80);
+  --hint-5: oklch(0.95 0.04 80);
+  --hint-edge: oklch(0.6 0.1 80);
+  --info-95: oklch(0.3 0.05 230);
+  --info-5: oklch(0.94 0.025 230);
+  --info-edge: oklch(0.55 0.06 230);
 }
 
 @theme inline {
@@ -76,6 +116,10 @@
 
 html {
   color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
 }
 
 body {

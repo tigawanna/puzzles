@@ -2,7 +2,14 @@
 
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
-import { draftPuzzle, fillEmptyCells, wordId } from "@/lib/strands/author";
+import {
+  autoArrangeWords,
+  draftPuzzle,
+  fillEmptyCells,
+  parseWordList,
+  placeWordOnOpenCells,
+  wordId,
+} from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
 import { haptic } from "@/lib/strands/haptics";
 import { notify } from "@/lib/strands/notify";
@@ -17,6 +24,9 @@ import { applyStep, canStep } from "@/lib/strands/validate";
 const PERSIST_KEY = "strands-admin-draft";
 
 type EditorEphemeral = {
+  wordListText: string;
+  selectedSpangram: string | null;
+  suggestedWordLength: number | null;
   currentPath: number[];
   selectedIndex: number | null;
   showGaps: boolean;
@@ -26,6 +36,10 @@ type EditorEphemeral = {
   _hasHydrated: boolean;
 };
 
+function wordListTextFor(words: ThemeWord[]) {
+  return words.map((word) => word.word).join("\n");
+}
+
 export type EditorState = EditorDraftFields &
   EditorEphemeral & {
     setTheme: (theme: string) => void;
@@ -34,6 +48,8 @@ export type EditorState = EditorDraftFields &
     setWordsPerHint: (n: number) => void;
     setLetters: (letters: string) => void;
     setWords: (words: ThemeWord[] | ((prev: ThemeWord[]) => ThemeWord[])) => void;
+    setWordListText: (text: string) => void;
+    setSelectedSpangram: (word: string | null) => void;
     setSelectedIndex: (index: number | null) => void;
     toggleShowGaps: () => void;
     setPendingWord: (word: string) => void;
@@ -45,6 +61,8 @@ export type EditorState = EditorDraftFields &
     commitPath: (path: number[], locked: Set<number>, wordOverride?: string) => boolean;
     onRelease: (locked: Set<number>) => void;
     loadExample: () => void;
+    arrangeWords: (shuffle?: boolean) => boolean;
+    placeWordRandomly: (word: string) => boolean;
     fillRemaining: () => void;
     clearBoard: () => void;
     clearPersistedDraft: () => void;
@@ -52,10 +70,15 @@ export type EditorState = EditorDraftFields &
   };
 
 function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
+  const initialWordListText = wordListTextFor(initial.words);
+  const initialSpangram = initial.words.find((word) => word.isSpangram)?.word ?? null;
   return createStore<EditorState>()(
     persist(
       (set, get) => ({
         ...initial,
+        wordListText: initialWordListText,
+        selectedSpangram: initialSpangram,
+        suggestedWordLength: null,
         currentPath: [],
         selectedIndex: null,
         showGaps: true,
@@ -70,8 +93,22 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
         setWordsPerHint: (wordsPerHint) => set({ wordsPerHint }),
         setLetters: (letters) => set({ letters }),
         setWords: (words) =>
+          set((state) => {
+            const nextWords = typeof words === "function" ? words(state.words) : words;
+            return {
+              words: nextWords,
+              wordListText: wordListTextFor(nextWords),
+              selectedSpangram: nextWords.find((word) => word.isSpangram)?.word ?? null,
+            };
+          }),
+        setWordListText: (wordListText) => set({ wordListText }),
+        setSelectedSpangram: (selectedSpangram) =>
           set((state) => ({
-            words: typeof words === "function" ? words(state.words) : words,
+            selectedSpangram,
+            words: state.words.map((word) => ({
+              ...word,
+              isSpangram: selectedSpangram ? word.word === selectedSpangram : word.isSpangram,
+            })),
           })),
         setSelectedIndex: (selectedIndex) => set({ selectedIndex }),
         toggleShowGaps: () => set((state) => ({ showGaps: !state.showGaps })),
@@ -94,7 +131,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
         setCellLetter: (index, letter, locked) => {
           if (locked.has(index)) return;
           set((state) => {
-            const chars = state.letters.padEnd(CELL_COUNT, " ").split("");
+            const chars = state.letters.split("");
             chars[index] = letter ? letter.toUpperCase() : " ";
             return { letters: chars.join("") };
           });
@@ -115,7 +152,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
               notify("miss", `Path is ${path.length} cells; word is ${word.length} letters`);
               return false;
             }
-            const chars = letters.padEnd(CELL_COUNT, " ").split("");
+            const chars = letters.split("");
             path.forEach((index, i) => {
               chars[index] = word[i]!;
             });
@@ -138,6 +175,13 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
               ...words.map((item) => (isSpangram ? { ...item, isSpangram: false } : item)),
               { id, word, path, isSpangram },
             ],
+            wordListText: wordListTextFor([
+              ...words.map((item) => (isSpangram ? { ...item, isSpangram: false } : item)),
+              { id, word, path, isSpangram },
+            ]),
+            selectedSpangram: isSpangram
+              ? word
+              : (words.find((item) => item.isSpangram)?.word ?? null),
             nextIsSpangram: false,
             pendingWord: "",
             currentPath: [],
@@ -164,10 +208,89 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             wordsPerHint: shoreThings.wordsPerHint,
             letters: shoreThings.letters,
             words: shoreThings.words,
+            wordListText: shoreThings.words.map((word) => word.word).join("\n"),
+            selectedSpangram: shoreThings.words.find((word) => word.isSpangram)?.word ?? null,
+            suggestedWordLength: null,
             currentPath: [],
             selectedIndex: null,
           });
           notify("info", "Loaded shore-things");
+        },
+
+        arrangeWords: (shuffle = false) => {
+          const state = get();
+          const parsedWords = parseWordList(state.wordListText);
+          if (parsedWords.length === 0) {
+            notify("miss", "Add words in the list first");
+            return false;
+          }
+          const arrangement = autoArrangeWords(parsedWords, {
+            seed: Date.now(),
+            spangram: state.selectedSpangram,
+            preserveOrder: !shuffle,
+          });
+          set({
+            letters: arrangement.letters,
+            words: arrangement.words,
+            selectedSpangram:
+              arrangement.words.find((word) => word.isSpangram)?.word ?? state.selectedSpangram,
+            suggestedWordLength: arrangement.suggestedWordLength,
+            currentPath: [],
+            selectedIndex: null,
+            pendingWord: "",
+            nextIsSpangram: false,
+          });
+          if (arrangement.failed.length > 0) {
+            notify(
+              "miss",
+              `Placed ${arrangement.words.length}; could not fit ${arrangement.failed.join(", ")}`,
+            );
+          } else {
+            notify(
+              "found",
+              shuffle
+                ? `Rearranged into 6 x ${arrangement.rows}`
+                : `Arranged into 6 x ${arrangement.rows}`,
+            );
+          }
+          return arrangement.failed.length === 0;
+        },
+
+        placeWordRandomly: (inputWord) => {
+          const state = get();
+          const word = inputWord.toUpperCase().replace(/[^A-Z]/g, "");
+          if (word.length < 4) {
+            notify("miss", "Words need at least 4 letters");
+            return false;
+          }
+          if (state.words.some((item) => item.word === word)) {
+            notify("info", "That word is already on the board");
+            return false;
+          }
+          const placed = placeWordOnOpenCells(state.letters, state.words, word, {
+            seed: Date.now(),
+            isSpangram:
+              state.selectedSpangram != null ? state.selectedSpangram === word : undefined,
+          });
+          if (!placed) {
+            notify("miss", "No open path fits that word right now");
+            return false;
+          }
+          const nextWords = placed.word.isSpangram
+            ? state.words.map((item) => ({ ...item, isSpangram: false })).concat(placed.word)
+            : [...state.words, placed.word];
+          set({
+            letters: placed.letters,
+            words: nextWords,
+            wordListText: wordListTextFor(nextWords),
+            selectedSpangram: nextWords.find((item) => item.isSpangram)?.word ?? null,
+            currentPath: [],
+            selectedIndex: null,
+            pendingWord: "",
+            nextIsSpangram: false,
+          });
+          notify("found", `Placed · ${word}`);
+          return true;
         },
 
         fillRemaining: () => {
@@ -179,12 +302,22 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
           set({
             letters: "".padEnd(CELL_COUNT, " "),
             words: [],
+            wordListText: "",
+            selectedSpangram: null,
+            suggestedWordLength: null,
             selectedIndex: null,
             currentPath: [],
           }),
 
         clearPersistedDraft: () => {
-          set({ ...defaultEditorDraft(), currentPath: [], selectedIndex: null });
+          set({
+            ...defaultEditorDraft(),
+            wordListText: "",
+            selectedSpangram: null,
+            suggestedWordLength: null,
+            currentPath: [],
+            selectedIndex: null,
+          });
           if (typeof window !== "undefined") {
             window.localStorage.removeItem(PERSIST_KEY);
           }

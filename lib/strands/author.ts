@@ -1,5 +1,5 @@
-import { coverageIssues, wordFromPath } from "./grid";
-import { CELL_COUNT, type Puzzle, type ThemeWord } from "./types";
+import { coverageIssues, neighborIndexes, wordFromPath } from "./grid";
+import { CELL_COUNT, COLS, cellCountForLetters, type Puzzle, type ThemeWord } from "./types";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -11,29 +11,182 @@ export function slugify(value: string) {
   return slug || "puzzle";
 }
 
-export function lettersFromCells(cells: string[]) {
+export function lettersFromCells(cells: string[], cellCount = CELL_COUNT) {
   return cells
     .map((cell) => (cell[0] ?? " ").toUpperCase())
     .join("")
-    .padEnd(CELL_COUNT, " ")
-    .slice(0, CELL_COUNT);
+    .padEnd(cellCount, " ")
+    .slice(0, cellCount);
 }
 
 export function cellsFromLetters(letters: string) {
-  return Array.from({ length: CELL_COUNT }, (_, index) => {
+  const cellCount = cellCountForLetters(letters);
+  return Array.from({ length: cellCount }, (_, index) => {
     const ch = letters[index] ?? " ";
     return ch === " " ? "" : ch.toUpperCase();
   });
 }
 
 export function fillEmptyCells(letters: string) {
-  const chars = lettersFromCells(cellsFromLetters(letters)).split("");
+  const chars = lettersFromCells(cellsFromLetters(letters), cellCountForLetters(letters)).split("");
   for (let i = 0; i < chars.length; i++) {
     if (chars[i] === " ") {
       chars[i] = LETTERS[Math.floor(Math.random() * LETTERS.length)]!;
     }
   }
   return chars.join("");
+}
+
+export function parseWordList(value: string) {
+  const seen = new Set<string>();
+  return value
+    .split(/\n|,/)
+    .map((word) => word.toUpperCase().replace(/[^A-Z]/g, ""))
+    .filter((word) => word.length >= 4)
+    .filter((word) => {
+      if (seen.has(word)) return false;
+      seen.add(word);
+      return true;
+    });
+}
+
+function seeded(seed: number) {
+  let state = seed || 1;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function shuffleWords(words: string[], seed: number) {
+  const next = [...words];
+  const random = seeded(seed);
+  for (let i = next.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [next[i], next[j]] = [next[j]!, next[i]!];
+  }
+  return next;
+}
+
+export function autoArrangeWords(
+  inputWords: string[],
+  options?: {
+    seed?: number;
+    spangram?: string | null;
+    preserveOrder?: boolean;
+  },
+) {
+  const words: string[] = [];
+  for (const word of inputWords) {
+    const cleaned = word.toUpperCase().replace(/[^A-Z]/g, "");
+    if (cleaned) words.push(cleaned);
+  }
+  const totalLetters = words.reduce((sum, word) => sum + word.length, 0);
+  const cellCount = Math.max(COLS, Math.ceil(totalLetters / COLS) * COLS);
+  const remainingCells = cellCount - totalLetters;
+  const seed = options?.seed ?? Date.now();
+  const spangram = options?.spangram && words.includes(options.spangram) ? options.spangram : null;
+  const chosenSpangram =
+    spangram ??
+    words.reduce((longest, word) => (word.length > longest.length ? word : longest), "");
+  const ordered =
+    options?.preserveOrder || words.length <= 1 ? [...words] : shuffleWords(words, seed);
+
+  let letters = "".padEnd(cellCount, " ");
+  let arrangedWords: ThemeWord[] = [];
+  const failed: string[] = [];
+
+  ordered.forEach((word, index) => {
+    const placed = placeWordOnOpenCells(letters, arrangedWords, word, {
+      seed: seed + index * 97 + word.length,
+      isSpangram: word === chosenSpangram,
+    });
+    if (!placed) {
+      failed.push(word);
+      return;
+    }
+    letters = placed.letters;
+    arrangedWords = placed.word.isSpangram
+      ? arrangedWords.map((item) => ({ ...item, isSpangram: false })).concat(placed.word)
+      : [...arrangedWords, placed.word];
+  });
+
+  return {
+    letters,
+    words: arrangedWords,
+    cellCount,
+    rows: Math.ceil(cellCount / COLS),
+    remainingCells,
+    suggestedWordLength: remainingCells >= 4 ? remainingCells : null,
+    failed,
+  };
+}
+
+export function placeWordOnOpenCells(
+  letters: string,
+  existingWords: ThemeWord[],
+  inputWord: string,
+  options?: { seed?: number; isSpangram?: boolean },
+) {
+  const word = inputWord.toUpperCase().replace(/[^A-Z]/g, "");
+  if (word.length < 4) return null;
+
+  const cellCount = cellCountForLetters(letters);
+  const blocked = new Set(existingWords.flatMap((item) => item.path));
+  const starts = Array.from({ length: cellCount }, (_, index) => index).filter(
+    (index) => !blocked.has(index),
+  );
+  const random = seeded(options?.seed ?? Date.now());
+
+  for (let i = starts.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [starts[i], starts[j]] = [starts[j]!, starts[i]!];
+  }
+
+  function walk(path: number[]): number[] | null {
+    if (path.length === word.length) return path;
+    const last = path[path.length - 1]!;
+    const nextSteps = neighborIndexes(last, cellCount).filter(
+      (index) => !blocked.has(index) && !path.includes(index),
+    );
+    for (let i = nextSteps.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [nextSteps[i], nextSteps[j]] = [nextSteps[j]!, nextSteps[i]!];
+    }
+    for (const next of nextSteps) {
+      const found = walk([...path, next]);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  for (const start of starts) {
+    const path = walk([start]);
+    if (!path) continue;
+    const chars = letters.padEnd(cellCount, " ").split("");
+    path.forEach((index, letterIndex) => {
+      chars[index] = word[letterIndex]!;
+    });
+    const isSpangram =
+      options?.isSpangram ??
+      (existingWords.length === 0 ||
+        word.length > Math.max(...existingWords.map((item) => item.word.length), 0));
+    return {
+      letters: chars.join(""),
+      path,
+      word: {
+        id: wordId(
+          word,
+          existingWords.map((item) => item.id),
+        ),
+        word,
+        path,
+        isSpangram,
+      } satisfies ThemeWord,
+    };
+  }
+
+  return null;
 }
 
 export function wordId(word: string, existing: string[]) {
@@ -50,8 +203,8 @@ export function puzzleIssues(puzzle: Puzzle): string[] {
   if (!puzzle.id) issues.push("Missing id");
   if (!puzzle.theme.trim()) issues.push("Theme is required");
   if (!puzzle.date.trim()) issues.push("Date is required");
-  if (puzzle.letters.length !== CELL_COUNT) {
-    issues.push(`Letters must be length ${CELL_COUNT}`);
+  if (puzzle.letters.length % COLS !== 0) {
+    issues.push(`Letters must fill complete rows of ${COLS}`);
   }
   if (/[^A-Z]/.test(puzzle.letters)) {
     issues.push("Every cell needs a letter before publishing");
@@ -62,7 +215,6 @@ export function puzzleIssues(puzzle: Puzzle): string[] {
     issues.push("Mark exactly one word as the spangram");
   }
   if (puzzle.wordsPerHint < 1) issues.push("wordsPerHint must be at least 1");
-
   for (const word of puzzle.words) {
     if (word.path.length < 4) {
       issues.push(`${word.word || "Word"} must be at least 4 letters`);
@@ -92,7 +244,7 @@ export function draftPuzzle(input: {
     date: input.date.trim(),
     difficulty: input.difficulty,
     wordsPerHint: input.wordsPerHint,
-    letters: lettersFromCells(cellsFromLetters(input.letters)),
+    letters: lettersFromCells(cellsFromLetters(input.letters), cellCountForLetters(input.letters)),
     words: input.words,
   };
 }

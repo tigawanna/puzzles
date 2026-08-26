@@ -1,7 +1,7 @@
 "use client";
 
 import { cellFromPoint } from "@/lib/strands/grid";
-import { COLS, ROWS, type ThemeWord } from "@/lib/strands/types";
+import { COLS, rowCountForLetters, type ThemeWord } from "@/lib/strands/types";
 
 type BoardProps = {
   letters: string;
@@ -37,6 +37,7 @@ export function Board({
   onCell,
   onRelease,
 }: BoardProps) {
+  const rows = rowCountForLetters(letters);
   const foundSet = new Set(found.flatMap((word) => word.path));
   const currentSet = new Set(currentPath);
   const missSet = new Set(missPath);
@@ -46,7 +47,7 @@ export function Board({
   function handlePoint(event: React.PointerEvent<HTMLDivElement>) {
     if (event.buttons !== 1 && event.pointerType !== "touch") return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const index = cellFromPoint(event.clientX, event.clientY, rect);
+    const index = cellFromPoint(event.clientX, event.clientY, rect, rows);
     if (index == null) return;
     onCell(index);
   }
@@ -54,7 +55,8 @@ export function Board({
   return (
     <div
       data-board
-      className="relative mx-auto aspect-6/8 w-full max-w-88 touch-none select-none"
+      className="relative mx-auto w-full max-w-88 touch-none select-none"
+      style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={(event) => {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -68,7 +70,7 @@ export function Board({
       onPointerCancel={onRelease}
     >
       <svg
-        viewBox={`0 0 ${COLS} ${ROWS}`}
+        viewBox={`0 0 ${COLS} ${rows}`}
         className="pointer-events-none absolute inset-0 h-full w-full"
         aria-hidden
       >
@@ -171,7 +173,10 @@ export function Board({
         ) : null}
       </svg>
 
-      <div className="relative grid h-full grid-cols-6 grid-rows-8">
+      <div
+        className="relative grid h-full grid-cols-6"
+        style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
+      >
         {Array.from({ length: letters.length }, (_, index) => {
           const locked = foundSet.has(index);
           const active = currentSet.has(index);

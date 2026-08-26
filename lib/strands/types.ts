@@ -2,6 +2,18 @@ export const COLS = 6;
 export const ROWS = 8;
 export const CELL_COUNT = COLS * ROWS;
 
+export function rowCountForCellCount(cellCount: number) {
+  return Math.max(1, Math.ceil(cellCount / COLS));
+}
+
+export function cellCountForLetters(letters: string) {
+  return rowCountForCellCount(letters.length) * COLS;
+}
+
+export function rowCountForLetters(letters: string) {
+  return rowCountForCellCount(letters.length);
+}
+
 export type ThemeWord = {
   id: string;
   word: string;

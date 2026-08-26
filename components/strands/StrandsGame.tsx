@@ -1,24 +1,14 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import {
-  Check,
-  HelpCircle,
-  Lightbulb,
-  MessageCircle,
-  Plus,
-  RotateCcw,
-  Settings,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Check, Ellipsis, Lightbulb, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Board } from "@/components/strands/Board";
+import { ThemeToggle } from "@/components/strands/ThemeToggle";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
-import { notify } from "@/lib/strands/notify";
 import { usePlayerStore } from "@/lib/strands/stores/player-store";
 import type { Puzzle } from "@/lib/strands/types";
 
@@ -29,14 +19,12 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
     hintedId,
     usedHints,
     helpOpen,
-    difficulty,
     lastWord,
     banner,
     missPath,
     extraPath,
     extras,
     setHelpOpen,
-    setDifficulty,
     onCell,
     onRelease,
     reset,
@@ -50,14 +38,12 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
       hintedId: state.hintedId,
       usedHints: state.usedHints,
       helpOpen: state.helpOpen,
-      difficulty: state.difficulty,
       lastWord: state.lastWord,
       banner: state.banner,
       missPath: state.missPath,
       extraPath: state.extraPath,
       extras: state.extras,
       setHelpOpen: state.setHelpOpen,
-      setDifficulty: state.setDifficulty,
       onCell: state.onCell,
       onRelease: state.onRelease,
       reset: state.reset,
@@ -107,7 +93,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="flex items-center justify-between px-4 py-3 md:px-8">
+      <header className="flex items-center justify-between px-4 py-3 md:px-6">
         <div className="flex items-center gap-2">
           <span className="grid grid-cols-2 gap-0.5" aria-hidden>
             <span className="size-1.5 rounded-full bg-foreground" />
@@ -117,39 +103,20 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           </span>
           <span className="text-lg font-semibold tracking-tight">Strands</span>
         </div>
-        <div className="flex items-center gap-3 text-sm text-muted">
-          <Link href="/archive" className="hover:text-foreground">
-            Archive
-          </Link>
-          <button type="button" aria-label="Help" onClick={() => setHelpOpen(true)}>
-            <HelpCircle className="size-5" />
-          </button>
-          <Link href="/settings" aria-label="Settings" className="hover:text-foreground">
-            <Settings className="size-5" />
-          </Link>
-          <button
-            type="button"
-            aria-label="Feedback"
-            onClick={() => notify("info", "Feedback is not in this POC")}
-          >
-            <MessageCircle className="size-5" />
-          </button>
-          <Link
-            href="/admin"
-            className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-on-accent"
-          >
-            Create
-          </Link>
-        </div>
+        <button
+          type="button"
+          aria-label="Open menu"
+          className="rounded-full bg-surface p-2 text-muted ring-1 ring-border"
+          onClick={() => setHelpOpen(true)}
+        >
+          <Ellipsis className="size-4" />
+        </button>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-10">
-        <div className="rounded-xl bg-surface/80 px-4 py-5 text-center ring-1 ring-border">
-          <div className="flex items-center justify-between text-[0.65rem] tracking-[0.18em] text-muted uppercase">
-            <span>Board theme</span>
-            <span>{puzzle.date}</span>
-          </div>
-          <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-foreground">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-8">
+        <div className="pt-2 text-center">
+          <p className="text-xs tracking-[0.18em] text-muted uppercase">Theme</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
             {puzzle.theme}
           </h1>
         </div>
@@ -200,76 +167,57 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           </span>
         </div>
 
-        <ColorKey extras={extras.length} wordsPerHint={puzzle.wordsPerHint} />
-
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div className="mt-5 flex justify-center">
           <HintButton charge={charge} onClick={() => hint(puzzle)} />
-          <ChromeButton onClick={reset}>
-            <RotateCcw className="size-3.5" />
-            Reset
-          </ChromeButton>
-          <ChromeButton onClick={reset} emphasis>
-            Play Another
-          </ChromeButton>
-          <ChromeButton onClick={() => reveal(puzzle)}>
-            <Sparkles className="size-3.5" />
-            Reveal
-          </ChromeButton>
         </div>
-
-        <div className="mx-auto mt-6 flex rounded-full bg-surface p-1 ring-1 ring-border">
-          {(["easy", "daily", "hard"] as const).map((level) => (
-            <button
-              key={level}
-              type="button"
-              data-selected={difficulty === level ? "true" : undefined}
-              className="rounded-full px-4 py-1.5 text-xs font-semibold tracking-wider text-muted uppercase data-[selected=true]:bg-background data-[selected=true]:text-foreground"
-              onClick={() => {
-                setDifficulty(level);
-                if (level !== "easy") notify("info", "Only the easy board is in this POC");
-              }}
-            >
-              {level}
-            </button>
-          ))}
-        </div>
-
-        <section className="mt-10 text-muted">
-          <h2 className="font-serif text-xl text-foreground">Strands: uncover the theme</h2>
-          <p className="mt-2 max-w-prose text-sm leading-6">
-            Drag through adjacent letters — including diagonals — to find every theme word. Real
-            words that are not on the theme list are extras: they fill the Hint meter.{" "}
-            {puzzle.wordsPerHint} extras unlock one hint.
-          </p>
-        </section>
+        <p className="mt-3 text-center text-xs text-faint">
+          {extras.length === 1 ? "1 extra word found" : `${extras.length} extra words found`} ·{" "}
+          {puzzle.wordsPerHint} extras unlock a hint
+        </p>
       </main>
 
       <Dialog open={helpOpen} onClose={setHelpOpen} className="relative z-50">
         <div className="fixed inset-0 bg-background/70" aria-hidden />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <DialogPanel className="max-w-md rounded-2xl bg-surface p-6 ring-1 ring-border">
-            <DialogTitle className="font-serif text-2xl text-foreground">How to play</DialogTitle>
-            <ul className="mt-4 space-y-2 text-sm leading-6 text-muted">
+        <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
+          <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <DialogTitle className="text-xl font-semibold text-foreground">Menu</DialogTitle>
+                <p className="mt-1 text-sm text-muted">
+                  Keep the board clear. Put everything else here.
+                </p>
+              </div>
+              <Link
+                href="/admin"
+                className="rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent"
+              >
+                Create
+              </Link>
+            </div>
+            <ul className="mt-5 space-y-2 text-sm leading-6 text-muted">
               <li>Drag a path of neighboring letters (8 directions).</li>
               <li>Find every theme word on the board.</li>
-              <li>Other letters are decoys — only theme words count.</li>
+              <li>Extra words charge the hint button.</li>
               <li>The spangram is the long word that captures the theme.</li>
               <li>Backtrack by returning to the previous letter.</li>
-              <li>
-                Find {puzzle.wordsPerHint} extra words (valid, but not theme words) to fill the Hint
-                button and unlock a circled path.
-              </li>
             </ul>
             <p className="mt-4 text-sm text-faint">
               Theme words: {themeWordList}, and the spangram {spangramWord}.
             </p>
-            <button
-              type="button"
-              className="mt-6 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent"
-              onClick={() => setHelpOpen(false)}
-            >
-              Got it
-            </button>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <ThemeToggle />
+              <ChromeButton onClick={reset}>
+                <RotateCcw className="size-3.5" />
+                Restart
+              </ChromeButton>
+              <ChromeButton onClick={() => reveal(puzzle)}>
+                <Sparkles className="size-3.5" />
+                Reveal
+              </ChromeButton>
+              <ChromeButton onClick={() => setHelpOpen(false)} emphasis>
+                Close
+              </ChromeButton>
+            </div>
           </DialogPanel>
         </div>
       </Dialog>
@@ -311,35 +259,6 @@ function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
       <span>{word || "\u00a0"}</span>
       {word && Icon ? <Icon className="size-4 shrink-0 stroke-[2.5]" aria-hidden /> : null}
     </p>
-  );
-}
-
-const COLOR_KEY_ITEMS = [
-  { tone: "found", label: "Theme" },
-  { tone: "spangram", label: "Spangram" },
-  { tone: "extra", label: "Extra" },
-  { tone: "hint", label: "Hint" },
-  { tone: "miss", label: "Not a word" },
-] as const;
-
-function ColorKey({ extras, wordsPerHint }: { extras: number; wordsPerHint: number }) {
-  return (
-    <div className="mx-auto mt-4 flex max-w-sm flex-col items-center gap-2">
-      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[0.7rem] text-muted">
-        {COLOR_KEY_ITEMS.map((item) => (
-          <li key={item.tone} className="inline-flex items-center gap-1.5">
-            <span
-              data-tone={item.tone}
-              className="size-2.5 rounded-full bg-faint data-[tone=found]:bg-strand data-[tone=spangram]:bg-strand-found data-[tone=extra]:bg-extra data-[tone=hint]:bg-hint data-[tone=miss]:bg-miss"
-            />
-            {item.label}
-          </li>
-        ))}
-      </ul>
-      <p className="text-[0.7rem] text-faint">
-        {extras === 1 ? "1 extra" : `${extras} extras`} · {wordsPerHint} unlock a hint
-      </p>
-    </div>
   );
 }
 
