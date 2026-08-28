@@ -1,10 +1,12 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, List } from "lucide-react";
 import Link from "next/link";
 import { EditorBoard } from "@/components/strands/EditorBoard";
-import { PuzzleEditorCreateMenu } from "@/components/strands/PuzzleEditorCreateMenu";
-import { PuzzleEditorWordInputs } from "@/components/strands/PuzzleEditorWordInputs";
+import { PuzzleEditorPublishSheet } from "@/components/strands/PuzzleEditorPublishSheet";
+import { PuzzleEditorToolsSheet } from "@/components/strands/PuzzleEditorToolsSheet";
+import { PuzzleEditorWordListDrawer } from "@/components/strands/PuzzleEditorWordListDrawer";
+import { WordTagInput } from "@/components/strands/WordTagInput";
 import { usePuzzleEditorController } from "@/components/strands/usePuzzleEditorController";
 import { slugify } from "@/lib/strands/author";
 import { COLS } from "@/lib/strands/types";
@@ -35,143 +37,164 @@ export function PuzzleEditor() {
     fillRemaining,
     clearBoard,
     clearPersistedDraft,
-    menuOpen,
-    setMenuOpen,
+    toolsOpen,
+    setToolsOpen,
+    publishOpen,
+    setPublishOpen,
+    listDrawerOpen,
+    setListDrawerOpen,
     locked,
     issues,
     gapCount,
     rows,
     parsedWords,
+    listWords,
     liveWord,
     wordInputs,
     wordRowIds,
     letterTotal,
     saveDraftRemote,
     publish,
+    addWordToList,
+    removeWordFromList,
     updateWordInput,
     addWordInput,
   } = editor;
 
+  const statusLine =
+    parsedWords.length === 0
+      ? "Type words above — Enter to add each one"
+      : `${parsedWords.length} words · ${letterTotal} letters · 6×${Math.ceil(Math.max(letterTotal, COLS) / COLS)}`;
+
+  const gapHint =
+    parsedWords.length > 0 && gapCount > 0
+      ? suggestedWordLength
+        ? `Add one ${suggestedWordLength}-letter word to fill the grid`
+        : `Adjust list by ${gapCount} letters for a clean grid`
+      : null;
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex shrink-0 items-center justify-between px-4 py-3 md:px-6">
-        <div className="flex items-center gap-3 text-sm">
-          <Link href="/" className="text-muted hover:text-foreground">
-            Play
-          </Link>
-          <Link href="/admin/games" className="text-muted hover:text-foreground">
-            Puzzles
-          </Link>
-          <span className="text-lg font-semibold tracking-tight">Create</span>
+      <header className="flex shrink-0 items-center gap-2 px-4 py-3">
+        <div className="hidden items-center gap-2 text-sm text-muted sm:flex">
+          <Link href="/" className="hover:text-foreground">Play</Link>
+          <span className="text-faint">·</span>
+          <Link href="/admin/games" className="hover:text-foreground">Puzzles</Link>
         </div>
+        <input
+          value={theme}
+          onChange={(event) => setTheme(event.target.value)}
+          placeholder="Theme"
+          className="min-w-0 flex-1 appearance-none rounded-full border-0 bg-surface px-3 py-1.5 text-sm font-semibold text-foreground outline-none ring-1 ring-inset ring-border focus-visible:ring-2 focus-visible:ring-preview"
+        />
         <button
           type="button"
-          aria-label="Open create menu"
-          className="rounded-full bg-surface p-2 text-muted ring-1 ring-border"
-          onClick={() => setMenuOpen(true)}
+          aria-label="Board tools"
+          className="shrink-0 rounded-full bg-surface p-2 text-muted ring-1 ring-border hover:text-foreground"
+          onClick={() => setToolsOpen(true)}
         >
           <Ellipsis className="size-4" />
         </button>
+        <button
+          type="button"
+          className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-on-accent"
+          onClick={() => setPublishOpen(true)}
+        >
+          Publish
+        </button>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-start gap-6 px-4 pb-16 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,18rem)] lg:items-start">
-        <section className="space-y-4">
-          <label className="block text-sm text-muted">
-            Theme
-            <input
-              value={theme}
-              onChange={(event) => setTheme(event.target.value.toUpperCase())}
-              className="mt-2 w-full appearance-none rounded-2xl border-0 bg-surface px-4 py-3 text-xl font-semibold text-foreground outline-none ring-1 ring-inset ring-border focus-visible:ring-2 focus-visible:ring-preview"
+      <main className="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pb-6 content-start lg:max-w-4xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] lg:items-start lg:gap-6">
+        <section className="flex flex-col gap-1.5 lg:col-start-1">
+          <div className="flex items-start gap-2">
+            <WordTagInput
+              words={listWords}
+              onAddWord={addWordToList}
+              onRemoveWord={removeWordFromList}
             />
-          </label>
-          <div className="space-y-2 text-sm text-muted">
-            <p>
-              {parsedWords.length === 0
-                ? "Type words on the right or enter them directly on the board."
-                : `${parsedWords.length} answers · ${letterTotal} letters · 6 x ${Math.ceil(
-                    Math.max(letterTotal, COLS) / COLS,
-                  )} grid`}
-            </p>
-            {parsedWords.length > 0 && gapCount > 0 ? (
-              <p className="text-faint">
-                {suggestedWordLength
-                  ? `Clean finish: add one ${suggestedWordLength}-letter answer to use every cell.`
-                  : `Clean finish: adjust the list by ${gapCount} letters so the grid fills evenly.`}
-              </p>
+            <button
+              type="button"
+              aria-label="Open word list"
+              data-open={listDrawerOpen ? "true" : undefined}
+              className="shrink-0 rounded-2xl bg-surface px-3 py-2.5 text-muted ring-1 ring-inset ring-border hover:text-foreground data-[open=true]:bg-background data-[open=true]:text-foreground"
+              onClick={() => setListDrawerOpen(true)}
+            >
+              <List className="mx-auto size-5" />
+              <span className="mt-1 block text-[0.6rem] font-semibold tracking-wide uppercase">
+                List
+              </span>
+            </button>
+          </div>
+          <div className="flex flex-col items-center gap-1 text-center text-xs text-muted">
+            <p>{statusLine}</p>
+            {issues.length > 0 ? (
+              <p className="text-miss">{issues[0]}</p>
+            ) : parsedWords.length > 0 ? (
+              <p className="text-strand-found">Ready</p>
             ) : null}
           </div>
-          {parsedWords.length > 0 && issues.length > 0 ? (
-            <ul className="space-y-1 text-xs text-miss">
-              {issues.map((issue) => (
-                <li key={issue}>{issue}</li>
-              ))}
-            </ul>
-          ) : parsedWords.length > 0 ? (
-            <p className="text-xs text-strand-found">Ready to publish</p>
-          ) : null}
+          {gapHint ? <p className="text-center text-xs text-faint">{gapHint}</p> : null}
         </section>
 
-        <section className="space-y-4 lg:col-start-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="min-h-6 flex-1 text-center text-sm font-semibold tracking-[0.28em] text-preview">
-              {liveWord ||
-                (selectedIndex != null ? "TYPE A LETTER" : "TAP TO TYPE OR DRAG TO TRACE")}
+        <section className="flex flex-col items-center gap-2 lg:col-start-2 lg:sticky lg:top-4">
+          <div className="flex w-full items-center justify-center gap-2">
+            <p className="min-h-5 text-center text-[0.65rem] font-semibold tracking-[0.2em] text-preview uppercase">
+              {liveWord || (selectedIndex != null ? "Type letter" : "Preview")}
             </p>
             {gapCount > 0 ? (
               <button
                 type="button"
                 data-on={showGaps ? "true" : undefined}
-                className="shrink-0 rounded-full bg-surface px-3 py-1 text-[0.65rem] font-semibold tracking-wider text-muted uppercase ring-1 ring-inset ring-border data-[on=true]:text-faint"
+                className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[0.6rem] font-semibold tracking-wider text-muted uppercase ring-1 ring-inset ring-border data-[on=true]:text-faint"
                 onClick={toggleShowGaps}
               >
-                {showGaps ? `${gapCount} open` : "Show gaps"}
+                {showGaps ? `${gapCount} open` : "Gaps"}
               </button>
             ) : null}
           </div>
-          {parsedWords.length > 0 ? (
-            <div className="rounded-2xl bg-surface/80 px-4 py-4 ring-1 ring-border">
-              <p className="text-sm text-muted">
-                id: {slugify(theme)} · 6 x {rows} · {words.length} arranged words
-              </p>
-              <p className="mt-1 text-sm text-faint">
-                {gapCount > 0
-                  ? `${gapCount} cells will be filled with decoy letters if you publish now.`
-                  : "Every cell is assigned to a theme word."}
-              </p>
-            </div>
-          ) : null}
           <EditorBoard
             letters={letters}
             words={words}
             currentPath={currentPath}
             selectedIndex={selectedIndex}
             showGaps={showGaps}
+            compact
             onSelectCell={setSelectedIndex}
             onCellLetter={(index, letter) => setCellLetter(index, letter, locked)}
             onCell={(index) => onCell(index, locked)}
             onRelease={() => onRelease(locked)}
           />
+          {parsedWords.length > 0 ? (
+            <p className="text-center text-[0.65rem] text-faint">
+              {slugify(theme)} · 6×{rows}
+              {gapCount > 0 ? ` · ${gapCount} decoy cells` : ""}
+            </p>
+          ) : null}
         </section>
-
-        <PuzzleEditorWordInputs
-          values={wordInputs}
-          rowIds={wordRowIds}
-          placedWords={words}
-          selectedSpangram={selectedSpangram}
-          onChange={updateWordInput}
-          onPlace={placeWordRandomly}
-          onMakeSpangram={setSelectedSpangram}
-          onRemove={(word) => setWords((prev) => prev.filter((item) => item.word !== word))}
-        />
       </main>
 
-      <PuzzleEditorCreateMenu
-        open={menuOpen}
-        onClose={setMenuOpen}
+      <PuzzleEditorWordListDrawer
+        open={listDrawerOpen}
+        onClose={setListDrawerOpen}
+        values={wordInputs}
+        rowIds={wordRowIds}
+        placedWords={words}
+        selectedSpangram={selectedSpangram}
+        onChange={updateWordInput}
+        onPlace={placeWordRandomly}
+        onMakeSpangram={setSelectedSpangram}
+        onRemove={(word) => setWords((prev) => prev.filter((item) => item.word !== word))}
+        onAddRow={addWordInput}
+      />
+
+      <PuzzleEditorPublishSheet
+        open={publishOpen}
+        onClose={setPublishOpen}
         saving={saving}
         parsedWords={parsedWords}
         selectedSpangram={selectedSpangram}
         currentSpangram={words.find((item) => item.isSpangram)?.word}
+        issues={issues}
         onSaveDraft={() => {
           void saveDraftRemote();
         }}
@@ -179,8 +202,12 @@ export function PuzzleEditor() {
           void publish();
         }}
         onSelectSpangram={setSelectedSpangram}
+      />
+
+      <PuzzleEditorToolsSheet
+        open={toolsOpen}
+        onClose={setToolsOpen}
         onArrange={arrangeWords}
-        onAddWord={addWordInput}
         onFillRemaining={fillRemaining}
         onLoadExample={loadExample}
         onStartOver={() => {

@@ -14,9 +14,7 @@ import { notify } from "@/lib/strands/notify";
 import { useEditorStore } from "@/lib/strands/stores/editor-store";
 import { COLS } from "@/lib/strands/types";
 
-function createRowId() {
-  return crypto.randomUUID();
-}
+const MAX_WORDS = 7;
 
 function formatPuzzleDate(date = new Date()) {
   return date.toLocaleDateString("en-US", {
@@ -25,6 +23,21 @@ function formatPuzzleDate(date = new Date()) {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+function createRowId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
+function wordsFromListText(text: string) {
+  return text ? text.split("\n").filter(Boolean) : [];
+}
+
+function listTextFromWords(words: string[]) {
+  return words.join("\n");
 }
 
 export function usePuzzleEditorController() {
@@ -90,8 +103,12 @@ export function usePuzzleEditorController() {
     })),
   );
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [wordRowIds, setWordRowIds] = useState(() => Array.from({ length: 7 }, createRowId));
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [listDrawerOpen, setListDrawerOpen] = useState(false);
+  const [wordRowIds, setWordRowIds] = useState(() =>
+    Array.from({ length: MAX_WORDS }, createRowId),
+  );
 
   const locked = useMemo(() => new Set(words.flatMap((word) => word.path)), [words]);
   const draft = useMemo(
@@ -110,11 +127,13 @@ export function usePuzzleEditorController() {
   const gapCount = letters.length - locked.size;
   const rows = Math.ceil(Math.max(letters.length, COLS) / COLS);
   const parsedWords = useMemo(() => parseWordList(wordListText), [wordListText]);
+  const listWords = useMemo(() => wordsFromListText(wordListText), [wordListText]);
+  const placedWordNames = useMemo(() => words.map((w) => w.word), [words]);
   const liveWord =
     currentPath.length > 0 ? wordFromPath(letters, currentPath).replace(/ /g, "·") : "";
   const wordInputs = useMemo(() => {
     const lines = wordListText ? wordListText.split("\n") : [];
-    while (lines.length < 7) lines.push("");
+    while (lines.length < MAX_WORDS) lines.push("");
     return lines;
   }, [wordListText]);
 
@@ -207,16 +226,34 @@ export function usePuzzleEditorController() {
     }
   }
 
+  function addWordToList(word: string) {
+    const cleaned = word.toUpperCase().replace(/[^A-Z]/g, "");
+    if (cleaned.length < 4) return false;
+    const existing = wordsFromListText(wordListText);
+    if (existing.includes(cleaned)) return false;
+    if (existing.length >= MAX_WORDS) return false;
+    setWordListText(listTextFromWords([...existing, cleaned]));
+    placeWordRandomly(cleaned);
+    return true;
+  }
+
+  function removeWordFromList(word: string) {
+    const existing = wordsFromListText(wordListText);
+    if (!existing.includes(word)) return;
+    setWordListText(listTextFromWords(existing.filter((w) => w !== word)));
+  }
+
   function updateWordInput(index: number, value: string) {
     const lines = wordListText ? wordListText.split("\n") : [];
-    while (lines.length < 7) lines.push("");
+    while (lines.length < MAX_WORDS) lines.push("");
     lines[index] = value.toUpperCase().replace(/[^A-Z]/g, "");
-    while (lines.length > 7 && !lines.at(-1)?.trim()) lines.pop();
+    while (lines.length > MAX_WORDS && !lines.at(-1)?.trim()) lines.pop();
     setWordListText(lines.join("\n"));
   }
 
   function addWordInput() {
     const lines = wordListText ? wordListText.split("\n") : [];
+    if (lines.length >= MAX_WORDS) return;
     setWordListText([...lines, ""].join("\n"));
   }
 
@@ -244,19 +281,27 @@ export function usePuzzleEditorController() {
     fillRemaining,
     clearBoard,
     clearPersistedDraft,
-    menuOpen,
-    setMenuOpen,
+    toolsOpen,
+    setToolsOpen,
+    publishOpen,
+    setPublishOpen,
+    listDrawerOpen,
+    setListDrawerOpen,
     locked,
     issues,
     gapCount,
     rows,
     parsedWords,
+    listWords,
+    placedWordNames,
     liveWord,
     wordInputs,
     wordRowIds,
     letterTotal,
     saveDraftRemote,
     publish,
+    addWordToList,
+    removeWordFromList,
     updateWordInput,
     addWordInput,
   };

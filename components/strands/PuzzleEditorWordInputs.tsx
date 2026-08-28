@@ -9,6 +9,7 @@ type PuzzleEditorWordInputsProps = {
   onPlace: (word: string) => void;
   onMakeSpangram: (word: string) => void;
   onRemove: (word: string) => void;
+  onAddRow: () => void;
 };
 
 export function PuzzleEditorWordInputs({
@@ -20,10 +21,11 @@ export function PuzzleEditorWordInputs({
   onPlace,
   onMakeSpangram,
   onRemove,
+  onAddRow,
 }: PuzzleEditorWordInputsProps) {
   return (
-    <section className="min-h-0 space-y-3 lg:col-start-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start">
-      <div className="max-h-[min(70dvh,36rem)] space-y-1.5 overflow-y-auto overscroll-contain pb-4 pr-1 lg:max-h-[calc(100dvh-3rem)]">
+    <div className="flex min-h-0 flex-col gap-3">
+      <div className="space-y-1.5 overflow-y-auto overscroll-contain pb-2 pr-1">
         {values.map((value, index) => {
           const cleaned = value.toUpperCase().replace(/[^A-Z]/g, "");
           const placed = placedWords.some((word) => word.word === cleaned);
@@ -32,7 +34,7 @@ export function PuzzleEditorWordInputs({
           return (
             <div
               key={rowIds[index]!}
-              className="rounded-xl bg-surface px-3 py-2 ring-1 ring-inset ring-border"
+              className="rounded-xl bg-background px-3 py-2 ring-1 ring-inset ring-border"
             >
               <input
                 value={value}
@@ -44,7 +46,7 @@ export function PuzzleEditorWordInputs({
                 <button
                   type="button"
                   disabled={!cleaned || placed}
-                  className="rounded-full bg-background px-2.5 py-1 ring-1 ring-border disabled:opacity-40"
+                  className="rounded-full bg-surface px-2.5 py-1 ring-1 ring-border disabled:opacity-40"
                   onClick={() => onPlace(cleaned)}
                 >
                   {placed ? "Placed" : "Place"}
@@ -52,7 +54,7 @@ export function PuzzleEditorWordInputs({
                 <button
                   type="button"
                   disabled={!cleaned}
-                  className="rounded-full bg-background px-2.5 py-1 ring-1 ring-border disabled:opacity-40"
+                  className="rounded-full bg-surface px-2.5 py-1 ring-1 ring-border disabled:opacity-40"
                   onClick={() => onMakeSpangram(cleaned)}
                 >
                   {isSpangram || selectedSpangram === cleaned ? "Spangram" : "Make span"}
@@ -60,7 +62,7 @@ export function PuzzleEditorWordInputs({
                 {placed ? (
                   <button
                     type="button"
-                    className="rounded-full bg-background px-2.5 py-1 text-miss ring-1 ring-border"
+                    className="rounded-full bg-surface px-2.5 py-1 text-miss ring-1 ring-border"
                     onClick={() => onRemove(cleaned)}
                   >
                     Remove
@@ -71,6 +73,13 @@ export function PuzzleEditorWordInputs({
           );
         })}
       </div>
-    </section>
+      <button
+        type="button"
+        className="shrink-0 rounded-full bg-background px-3 py-1.5 text-sm ring-1 ring-border"
+        onClick={onAddRow}
+      >
+        Add word row
+      </button>
+    </div>
   );
 }

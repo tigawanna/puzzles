@@ -27,6 +27,7 @@ type EditorBoardProps = {
   currentPath: number[];
   selectedIndex: number | null;
   showGaps?: boolean;
+  compact?: boolean;
   onSelectCell: (index: number) => void;
   onCellLetter: (index: number, letter: string) => void;
   onCell: (index: number) => void;
@@ -39,6 +40,7 @@ export function EditorBoard({
   currentPath,
   selectedIndex,
   showGaps = true,
+  compact = false,
   onSelectCell,
   onCellLetter,
   onCell,
@@ -115,7 +117,8 @@ export function EditorBoard({
   return (
     <div
       data-board
-      className="relative mx-auto w-full max-w-88 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border"
+      data-compact={compact ? "true" : undefined}
+      className="relative mx-auto w-full touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border data-[compact=true]:max-w-56 max-w-88"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -214,7 +217,7 @@ export function EditorBoard({
                         ? "gap"
                         : "idle"
               }
-              className="m-0.75 flex size-[calc(100%-6px)] items-center justify-center rounded-md bg-background text-[1.35rem] font-semibold uppercase tracking-wide text-muted ring-1 ring-inset ring-border data-[tone=found]:bg-strand/40 data-[tone=found]:text-foreground data-[tone=found]:ring-strand data-[tone=guess]:bg-strand-active/50 data-[tone=guess]:text-foreground data-[tone=guess]:ring-preview data-[tone=gap]:ring-faint/80 data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview"
+              className={`m-0.75 flex size-[calc(100%-6px)] items-center justify-center rounded-md bg-background font-semibold uppercase tracking-wide text-muted ring-1 ring-inset ring-border data-[tone=found]:bg-strand/40 data-[tone=found]:text-foreground data-[tone=found]:ring-strand data-[tone=guess]:bg-strand-active/50 data-[tone=guess]:text-foreground data-[tone=guess]:ring-preview data-[tone=gap]:ring-faint/80 data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview ${compact ? "text-base" : "text-[1.35rem]"}`}
               aria-label={`Cell ${index + 1}${letter ? `: ${letter}` : ""}`}
             >
               {letter}
