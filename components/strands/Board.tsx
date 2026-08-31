@@ -10,6 +10,7 @@ type BoardProps = {
   currentPath: number[];
   missPath?: number[];
   extraPath?: number[];
+  disabled?: boolean;
   onCell: (index: number) => void;
   onRelease: () => void;
 };
@@ -34,6 +35,7 @@ export function Board({
   currentPath,
   missPath = [],
   extraPath = [],
+  disabled = false,
   onCell,
   onRelease,
 }: BoardProps) {
@@ -45,6 +47,7 @@ export function Board({
   const hintSet = new Set(hinted?.path ?? []);
 
   function handlePoint(event: React.PointerEvent<HTMLDivElement>) {
+    if (disabled) return;
     if (event.buttons !== 1 && event.pointerType !== "touch") return;
     const rect = event.currentTarget.getBoundingClientRect();
     const index = cellFromPoint(event.clientX, event.clientY, rect, rows);
@@ -55,9 +58,11 @@ export function Board({
   return (
     <div
       data-board
-      className="relative mx-auto w-full max-w-88 touch-none select-none"
+      data-disabled={disabled ? "true" : undefined}
+      className="relative mx-auto w-full max-w-88 touch-none select-none data-[disabled=true]:pointer-events-none"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={(event) => {
+        if (disabled) return;
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
@@ -66,8 +71,8 @@ export function Board({
         handlePoint(event);
       }}
       onPointerMove={handlePoint}
-      onPointerUp={onRelease}
-      onPointerCancel={onRelease}
+      onPointerUp={disabled ? undefined : onRelease}
+      onPointerCancel={disabled ? undefined : onRelease}
     >
       <svg
         viewBox={`0 0 ${COLS} ${rows}`}

@@ -1,15 +1,7 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import {
-  Check,
-  CircleHelp,
-  Layers,
-  Lightbulb,
-  RotateCcw,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Check, CircleHelp, Layers, Lightbulb, RotateCcw, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -150,16 +142,31 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
         />
 
-        <Board
-          letters={puzzle.letters}
-          found={found}
-          hinted={hinted}
-          currentPath={currentPath}
-          missPath={missPath}
-          extraPath={extraPath}
-          onCell={(index) => onCell(index, locked)}
-          onRelease={() => onRelease(puzzle)}
-        />
+        <div className="relative mx-auto w-full max-w-88">
+          <Board
+            letters={puzzle.letters}
+            found={found}
+            hinted={hinted}
+            currentPath={currentPath}
+            missPath={missPath}
+            extraPath={extraPath}
+            disabled={complete}
+            onCell={(index) => onCell(index, locked)}
+            onRelease={() => onRelease(puzzle)}
+          />
+          {complete ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <button
+                type="button"
+                className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-lg ring-1 ring-accent"
+                onClick={reset}
+              >
+                <RotateCcw className="size-4" />
+                Play again
+              </button>
+            </div>
+          ) : null}
+        </div>
 
         <div className="mt-5 flex items-center justify-center gap-3">
           <div
@@ -191,13 +198,17 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           </span>
         </div>
 
-        <div className="mt-5 flex justify-center">
-          <HintButton charge={charge} onClick={() => hint(puzzle)} />
-        </div>
-        <p className="mt-3 text-center text-xs text-faint">
-          {extras.length === 1 ? "1 extra word found" : `${extras.length} extra words found`} ·{" "}
-          {puzzle.wordsPerHint} extras unlock a hint
-        </p>
+        {complete ? null : (
+          <>
+            <div className="mt-5 flex justify-center">
+              <HintButton charge={charge} onClick={() => hint(puzzle)} />
+            </div>
+            <p className="mt-3 text-center text-xs text-faint">
+              {extras.length === 1 ? "1 extra word found" : `${extras.length} extra words found`} ·{" "}
+              {puzzle.wordsPerHint} extras unlock a hint
+            </p>
+          </>
+        )}
       </main>
 
       <Dialog open={helpOpen} onClose={setHelpOpen} className="relative z-50">

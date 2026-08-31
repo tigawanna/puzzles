@@ -2,6 +2,7 @@
 
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
+import { celebrate } from "@/lib/strands/confetti";
 import { haptic } from "@/lib/strands/haptics";
 import { hintCharge } from "@/lib/strands/hints";
 import { notify } from "@/lib/strands/notify";
@@ -72,7 +73,6 @@ function createPlayerStore(puzzleId: string) {
           set({ currentPath: [], missPath: [], extraPath: [] });
 
           if (result.kind === "too-short") {
-            notify("miss", "Need at least 4 letters");
             set({
               lastWord: "",
               banner: state.hintedId ? "hint" : "idle",
@@ -81,14 +81,16 @@ function createPlayerStore(puzzleId: string) {
           }
           if (result.kind === "theme") {
             haptic("success");
-            set((prev) => ({
-              foundIds: prev.foundIds.includes(result.word.id)
-                ? prev.foundIds
-                : [...prev.foundIds, result.word.id],
-              hintedId: prev.hintedId === result.word.id ? null : prev.hintedId,
+            const nextFound = foundSet.has(result.word.id)
+              ? state.foundIds
+              : [...state.foundIds, result.word.id];
+            set({
+              foundIds: nextFound,
+              hintedId: state.hintedId === result.word.id ? null : state.hintedId,
               lastWord: result.word.word,
               banner: "found",
-            }));
+            });
+            if (nextFound.length === puzzle.words.length) celebrate();
             return;
           }
           if (result.kind === "already-found") {
@@ -179,6 +181,7 @@ function createPlayerStore(puzzleId: string) {
         },
 
         reveal: (puzzle) => {
+          const alreadyDone = get().foundIds.length === puzzle.words.length;
           haptic("success");
           set({
             foundIds: puzzle.words.map((word) => word.id),
@@ -189,6 +192,7 @@ function createPlayerStore(puzzleId: string) {
             missPath: [],
             extraPath: [],
           });
+          if (!alreadyDone) celebrate();
         },
 
         clearFlashPaths: () => set({ missPath: [], extraPath: [] }),

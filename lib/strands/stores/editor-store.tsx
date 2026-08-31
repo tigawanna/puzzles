@@ -228,6 +228,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             spangram: state.selectedSpangram,
             preserveOrder: !shuffle,
             minCellCount: Math.max(CELL_COUNT, state.letters.length),
+            preferTop: shuffle ? false : true,
           });
           set({
             letters: arrangement.letters,
@@ -290,6 +291,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             spangram: state.selectedSpangram,
             preserveOrder: true,
             minCellCount: Math.max(CELL_COUNT, state.letters.length),
+            preferTop: true,
           });
           if (!arrangement.words.some((item) => item.word === word)) {
             notify("miss", "Couldn't fit that word on the grid");

@@ -75,6 +75,7 @@ export function autoArrangeWords(
     spangram?: string | null;
     preserveOrder?: boolean;
     minCellCount?: number;
+    preferTop?: boolean;
   },
 ) {
   const words: string[] = [];
@@ -105,7 +106,7 @@ export function autoArrangeWords(
     const placed = placeWordOnOpenCells(letters, arrangedWords, word, {
       seed: seed + index * 97 + word.length,
       isSpangram: word === chosenSpangram,
-      preferTop: true,
+      preferTop: options?.preferTop,
     });
     if (!placed) {
       failed.push(word);
@@ -137,7 +138,9 @@ export function placeWordOnOpenCells(
   const word = inputWord.toUpperCase().replace(/[^A-Z]/g, "");
   if (word.length < 4) return null;
 
-  const preferTop = options?.preferTop !== false;
+  // Default is random snake placement. Pass preferTop: true to pack from the top.
+
+  const preferTop = options?.preferTop === true;
   const cellCount = cellCountForLetters(letters);
   const blocked = new Set(existingWords.flatMap((item) => item.path));
   const starts = Array.from({ length: cellCount }, (_, index) => index).filter(
