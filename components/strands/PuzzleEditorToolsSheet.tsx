@@ -1,15 +1,7 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import {
-  BookOpen,
-  Grid3x3,
-  Layers,
-  PaintBucket,
-  RotateCcw,
-  Shuffle,
-  X,
-} from "lucide-react";
+import { BookOpen, Grid3x3, Layers, PaintBucket, RotateCcw, Shuffle, X } from "lucide-react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/strands/ThemeToggle";
 
@@ -40,8 +32,12 @@ export function PuzzleEditorToolsSheet({
         <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <DialogTitle className="text-xl font-semibold text-foreground">Board tools</DialogTitle>
-              <p className="mt-1 text-sm text-muted">Arrange words on the grid or reset your workspace.</p>
+              <DialogTitle className="text-xl font-semibold text-foreground">
+                Board tools
+              </DialogTitle>
+              <p className="mt-1 text-sm text-muted">
+                Arrange words on the grid or reset your workspace.
+              </p>
             </div>
             <button
               type="button"
@@ -76,19 +72,11 @@ export function PuzzleEditorToolsSheet({
               <Shuffle className="size-4" />
               Rearrange
             </button>
-            <button
-              type="button"
-              className={toolButtonClass}
-              onClick={onFillRemaining}
-            >
+            <button type="button" className={toolButtonClass} onClick={onFillRemaining}>
               <PaintBucket className="size-4" />
               Fill leftovers
             </button>
-            <button
-              type="button"
-              className={toolButtonClass}
-              onClick={onLoadExample}
-            >
+            <button type="button" className={toolButtonClass} onClick={onLoadExample}>
               <BookOpen className="size-4" />
               Example
             </button>
@@ -107,11 +95,7 @@ export function PuzzleEditorToolsSheet({
 
           <div className="mt-5 border-t border-border pt-4">
             <p className="mb-2 text-sm text-muted">Puzzles</p>
-            <Link
-              href="/admin/games"
-              className={toolButtonClass}
-              onClick={() => onClose(false)}
-            >
+            <Link href="/admin/games" className={toolButtonClass} onClick={() => onClose(false)}>
               <Layers className="size-4" />
               All puzzles
             </Link>

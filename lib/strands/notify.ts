@@ -46,9 +46,12 @@ const HAPTICS: Record<NotifyKind, HapticPreset> = {
   info: "light",
 };
 
+const TOAST_ID = "strands-notify";
+
 export function notify(kind: NotifyKind, message: string) {
   haptic(HAPTICS[kind]);
   toast(message, {
+    id: TOAST_ID,
     icon: null,
     style: { ...BASE, ...STYLES[kind] },
   });

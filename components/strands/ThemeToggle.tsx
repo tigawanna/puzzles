@@ -4,11 +4,30 @@ import { Moon, Sun } from "lucide-react";
 import { useSettingsStore } from "@/lib/strands/stores/settings-store";
 import { useIsClient } from "@/lib/strands/use-is-client";
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
+export function ThemeToggle({
+  className = "",
+  iconOnly = false,
+}: {
+  className?: string;
+  iconOnly?: boolean;
+}) {
   const theme = useSettingsStore((state) => state.theme);
   const toggleTheme = useSettingsStore((state) => state.toggleTheme);
   const ready = useIsClient();
   const dark = ready ? theme === "dark" : true;
+
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+        className={`rounded-full bg-surface p-2 text-muted ring-1 ring-border hover:text-foreground ${className}`}
+        onClick={toggleTheme}
+      >
+        {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      </button>
+    );
+  }
 
   return (
     <button

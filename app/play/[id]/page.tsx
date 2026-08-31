@@ -5,11 +5,7 @@ import { getAvailablePuzzle } from "@/lib/strands/queries/games";
 
 export const dynamic = "force-dynamic";
 
-export default async function PlayPuzzlePage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function PlayPuzzlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const puzzle = await getAvailablePuzzle(id);
   if (!puzzle) notFound();

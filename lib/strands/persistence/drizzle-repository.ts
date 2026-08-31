@@ -45,13 +45,10 @@ export class DrizzleGameRepository implements GameRepository {
       ...row,
       updatedAt: row.updatedAt || new Date().toISOString(),
     };
-    await db
-      .insert(games)
-      .values(next)
-      .onConflictDoUpdate({
-        target: games.id,
-        set: next,
-      });
+    await db.insert(games).values(next).onConflictDoUpdate({
+      target: games.id,
+      set: next,
+    });
     return next;
   }
 

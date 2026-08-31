@@ -5,11 +5,7 @@ import { getEditorDraftById } from "@/lib/strands/queries/games";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function AdminEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const draft = await getEditorDraftById(id);
   if (!draft) notFound();
@@ -22,11 +18,7 @@ export default async function AdminEditPage({
         </div>
       }
     >
-      <EditorShell
-        draftPromise={Promise.resolve(draft)}
-        persistLocal={false}
-        storeKey={id}
-      />
+      <EditorShell draftPromise={Promise.resolve(draft)} persistLocal={false} storeKey={id} />
     </Suspense>
   );
 }

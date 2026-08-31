@@ -6,7 +6,5 @@ export const DEFAULT_DATABASE_URL = "file:./data/puzzles.db";
  * Matches `@repo/db` in tigawanna.
  */
 export function isTursoRemote(url: string) {
-  return (
-    url.startsWith("libsql://") && !url.includes("127.0.0.1") && !url.includes("localhost")
-  );
+  return url.startsWith("libsql://") && !url.includes("127.0.0.1") && !url.includes("localhost");
 }

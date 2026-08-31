@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 type WordTagInputProps = {
   words: string[];
   maxWords?: number;
+  hint?: string | null;
   onAddWord: (word: string) => boolean;
   onRemoveWord: (word: string) => void;
 };
@@ -17,6 +18,7 @@ function cleanWord(value: string) {
 export function WordTagInput({
   words,
   maxWords = 7,
+  hint,
   onAddWord,
   onRemoveWord,
 }: WordTagInputProps) {
@@ -48,11 +50,18 @@ export function WordTagInput({
     const text = event.clipboardData.getData("text");
     if (!/[\n,\s]/.test(text)) return;
     event.preventDefault();
-    const parts = text.split(/[\n,\s]+/).map(cleanWord).filter((w) => w.length >= 4);
+    const parts = text
+      .split(/[\n,\s]+/)
+      .map(cleanWord)
+      .filter((w) => w.length >= 4);
+    const known = new Set(words);
     let added = false;
     for (const word of parts) {
-      if (words.length >= maxWords) break;
-      if (!words.includes(word) && onAddWord(word)) added = true;
+      if (known.size >= maxWords) break;
+      if (!known.has(word) && onAddWord(word)) {
+        known.add(word);
+        added = true;
+      }
     }
     if (added) setInputValue("");
   }
@@ -63,14 +72,11 @@ export function WordTagInput({
         event.preventDefault();
         commitInput();
       }}
-      className="min-w-0 flex-1"
+      className="w-full min-w-0"
     >
       <div
         data-focused={focused ? "true" : undefined}
-        className="flex min-h-20 flex-wrap items-center gap-1.5 rounded-2xl bg-surface px-3 py-2 ring-1 ring-inset ring-border data-[focused=true]:ring-2 data-[focused=true]:ring-preview"
-        onClick={() => {
-          if (!atMax) inputRef.current?.focus();
-        }}
+        className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-2xl bg-surface px-3 py-1.5 ring-1 ring-inset ring-border data-[focused=true]:ring-2 data-[focused=true]:ring-preview"
       >
         {words.map((word) => (
           <span
@@ -91,9 +97,7 @@ export function WordTagInput({
             </button>
           </span>
         ))}
-        {atMax ? (
-          <span className="py-1 text-sm text-faint">{maxWords} words max</span>
-        ) : (
+        {atMax ? null : (
           <input
             ref={inputRef}
             value={inputValue}
@@ -105,9 +109,10 @@ export function WordTagInput({
             placeholder={words.length === 0 ? "Type a word, press Enter" : "Add another…"}
             autoComplete="off"
             spellCheck={false}
-            className="min-w-24 flex-1 bg-transparent py-1 text-sm text-foreground outline-none placeholder:text-faint"
+            className="min-w-24 flex-1 bg-transparent py-0.5 text-sm text-foreground outline-none placeholder:text-faint"
           />
         )}
+        {hint ? <span className="py-0.5 text-xs text-faint">{hint}</span> : null}
       </div>
     </form>
   );

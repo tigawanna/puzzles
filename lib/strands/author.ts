@@ -74,6 +74,7 @@ export function autoArrangeWords(
     seed?: number;
     spangram?: string | null;
     preserveOrder?: boolean;
+    minCellCount?: number;
   },
 ) {
   const words: string[] = [];
@@ -82,7 +83,11 @@ export function autoArrangeWords(
     if (cleaned) words.push(cleaned);
   }
   const totalLetters = words.reduce((sum, word) => sum + word.length, 0);
-  const cellCount = Math.max(COLS, Math.ceil(totalLetters / COLS) * COLS);
+  const cellCount = Math.max(
+    COLS,
+    options?.minCellCount ?? COLS,
+    Math.ceil(totalLetters / COLS) * COLS,
+  );
   const remainingCells = cellCount - totalLetters;
   const seed = options?.seed ?? Date.now();
   const spangram = options?.spangram && words.includes(options.spangram) ? options.spangram : null;
@@ -100,6 +105,7 @@ export function autoArrangeWords(
     const placed = placeWordOnOpenCells(letters, arrangedWords, word, {
       seed: seed + index * 97 + word.length,
       isSpangram: word === chosenSpangram,
+      preferTop: true,
     });
     if (!placed) {
       failed.push(word);
@@ -126,11 +132,12 @@ export function placeWordOnOpenCells(
   letters: string,
   existingWords: ThemeWord[],
   inputWord: string,
-  options?: { seed?: number; isSpangram?: boolean },
+  options?: { seed?: number; isSpangram?: boolean; preferTop?: boolean },
 ) {
   const word = inputWord.toUpperCase().replace(/[^A-Z]/g, "");
   if (word.length < 4) return null;
 
+  const preferTop = options?.preferTop !== false;
   const cellCount = cellCountForLetters(letters);
   const blocked = new Set(existingWords.flatMap((item) => item.path));
   const starts = Array.from({ length: cellCount }, (_, index) => index).filter(
@@ -138,9 +145,13 @@ export function placeWordOnOpenCells(
   );
   const random = seeded(options?.seed ?? Date.now());
 
-  for (let i = starts.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [starts[i], starts[j]] = [starts[j]!, starts[i]!];
+  if (preferTop) {
+    starts.sort((a, b) => a - b);
+  } else {
+    for (let i = starts.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [starts[i], starts[j]] = [starts[j]!, starts[i]!];
+    }
   }
 
   function walk(path: number[]): number[] | null {
@@ -149,9 +160,13 @@ export function placeWordOnOpenCells(
     const nextSteps = neighborIndexes(last, cellCount).filter(
       (index) => !blocked.has(index) && !path.includes(index),
     );
-    for (let i = nextSteps.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(random() * (i + 1));
-      [nextSteps[i], nextSteps[j]] = [nextSteps[j]!, nextSteps[i]!];
+    if (preferTop) {
+      nextSteps.sort((a, b) => a - b);
+    } else {
+      for (let i = nextSteps.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        [nextSteps[i], nextSteps[j]] = [nextSteps[j]!, nextSteps[i]!];
+      }
     }
     for (const next of nextSteps) {
       const found = walk([...path, next]);

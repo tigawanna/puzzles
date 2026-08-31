@@ -45,13 +45,10 @@ async function importLegacyJson(database: AppDatabase) {
     if (store.games.length === 0) return;
 
     for (const game of store.games) {
-      await database
-        .insert(schema.games)
-        .values(game)
-        .onConflictDoUpdate({
-          target: schema.games.id,
-          set: game,
-        });
+      await database.insert(schema.games).values(game).onConflictDoUpdate({
+        target: schema.games.id,
+        set: game,
+      });
     }
 
     if (store.current) {

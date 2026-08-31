@@ -63,6 +63,7 @@ export type EditorState = EditorDraftFields &
     loadExample: () => void;
     arrangeWords: (shuffle?: boolean) => boolean;
     placeWordRandomly: (word: string) => boolean;
+    removeWordFromBoard: (word: string) => void;
     fillRemaining: () => void;
     clearBoard: () => void;
     clearPersistedDraft: () => void;
@@ -186,7 +187,6 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             pendingWord: "",
             currentPath: [],
           });
-          notify("found", isSpangram ? `Spangram · ${word}` : word);
           return true;
         },
 
@@ -214,7 +214,6 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             currentPath: [],
             selectedIndex: null,
           });
-          notify("info", "Loaded shore-things");
         },
 
         arrangeWords: (shuffle = false) => {
@@ -228,6 +227,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             seed: Date.now(),
             spangram: state.selectedSpangram,
             preserveOrder: !shuffle,
+            minCellCount: Math.max(CELL_COUNT, state.letters.length),
           });
           set({
             letters: arrangement.letters,
@@ -245,13 +245,6 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
               "miss",
               `Placed ${arrangement.words.length}; could not fit ${arrangement.failed.join(", ")}`,
             );
-          } else {
-            notify(
-              "found",
-              shuffle
-                ? `Rearranged into 6 x ${arrangement.rows}`
-                : `Arranged into 6 x ${arrangement.rows}`,
-            );
           }
           return arrangement.failed.length === 0;
         },
@@ -264,38 +257,78 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             return false;
           }
           if (state.words.some((item) => item.word === word)) {
-            notify("info", "That word is already on the board");
             return false;
           }
+          const listed = parseWordList(state.wordListText);
+          const nextList = listed.includes(word) ? listed : [...listed, word];
           const placed = placeWordOnOpenCells(state.letters, state.words, word, {
             seed: Date.now(),
+            preferTop: true,
             isSpangram:
               state.selectedSpangram != null ? state.selectedSpangram === word : undefined,
           });
-          if (!placed) {
-            notify("miss", "No open path fits that word right now");
+          if (placed) {
+            const nextWords = placed.word.isSpangram
+              ? state.words.map((item) => ({ ...item, isSpangram: false })).concat(placed.word)
+              : [...state.words, placed.word];
+            set({
+              letters: placed.letters,
+              words: nextWords,
+              wordListText: nextList.join("\n"),
+              selectedSpangram: nextWords.find((item) => item.isSpangram)?.word ?? null,
+              currentPath: [],
+              selectedIndex: null,
+              pendingWord: "",
+              nextIsSpangram: false,
+            });
+            return true;
+          }
+
+          const ordered = [word, ...listed.filter((item) => item !== word)];
+          const arrangement = autoArrangeWords(ordered, {
+            seed: Date.now(),
+            spangram: state.selectedSpangram,
+            preserveOrder: true,
+            minCellCount: Math.max(CELL_COUNT, state.letters.length),
+          });
+          if (!arrangement.words.some((item) => item.word === word)) {
+            notify("miss", "Couldn't fit that word on the grid");
             return false;
           }
-          const nextWords = placed.word.isSpangram
-            ? state.words.map((item) => ({ ...item, isSpangram: false })).concat(placed.word)
-            : [...state.words, placed.word];
           set({
-            letters: placed.letters,
-            words: nextWords,
-            wordListText: wordListTextFor(nextWords),
-            selectedSpangram: nextWords.find((item) => item.isSpangram)?.word ?? null,
+            letters: arrangement.letters,
+            words: arrangement.words,
+            wordListText: nextList.join("\n"),
+            selectedSpangram:
+              arrangement.words.find((item) => item.isSpangram)?.word ?? state.selectedSpangram,
+            suggestedWordLength: arrangement.suggestedWordLength,
             currentPath: [],
             selectedIndex: null,
             pendingWord: "",
             nextIsSpangram: false,
           });
-          notify("found", `Placed · ${word}`);
           return true;
+        },
+
+        removeWordFromBoard: (word) => {
+          set((state) => {
+            const target = state.words.find((item) => item.word === word);
+            if (!target) return {};
+            const chars = state.letters.split("");
+            for (const index of target.path) chars[index] = " ";
+            const nextWords = state.words.filter((item) => item.word !== word);
+            return {
+              letters: chars.join(""),
+              words: nextWords,
+              selectedSpangram:
+                nextWords.find((item) => item.isSpangram)?.word ??
+                (state.selectedSpangram === word ? null : state.selectedSpangram),
+            };
+          });
         },
 
         fillRemaining: () => {
           set((state) => ({ letters: fillEmptyCells(state.letters) }));
-          notify("info", "Filled empty cells");
         },
 
         clearBoard: () =>
@@ -362,11 +395,6 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
         onRehydrateStorage: () => (state, error) => {
           if (error || !state) return;
           state._hasHydrated = true;
-          if (!persistLocal) return;
-          const draft = state as EditorDraftFields;
-          if (draft.words.length > 0 || draft.letters.trim() !== "") {
-            notify("info", "Restored your local draft");
-          }
         },
       },
     ),

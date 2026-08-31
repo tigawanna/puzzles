@@ -2,12 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import {
-  draftPuzzle,
-  fillEmptyCells,
-  parseWordList,
-  puzzleIssues,
-} from "@/lib/strands/author";
+import { draftPuzzle, fillEmptyCells, parseWordList, puzzleIssues } from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
 import { publishPuzzleAction, saveDraftAction } from "@/lib/strands/actions/games";
 import { notify } from "@/lib/strands/notify";
@@ -67,6 +62,7 @@ export function usePuzzleEditorController() {
     loadExample,
     arrangeWords,
     placeWordRandomly,
+    removeWordFromBoard,
     fillRemaining,
     clearBoard,
     clearPersistedDraft,
@@ -97,6 +93,7 @@ export function usePuzzleEditorController() {
       loadExample: state.loadExample,
       arrangeWords: state.arrangeWords,
       placeWordRandomly: state.placeWordRandomly,
+      removeWordFromBoard: state.removeWordFromBoard,
       fillRemaining: state.fillRemaining,
       clearBoard: state.clearBoard,
       clearPersistedDraft: state.clearPersistedDraft,
@@ -232,15 +229,14 @@ export function usePuzzleEditorController() {
     const existing = wordsFromListText(wordListText);
     if (existing.includes(cleaned)) return false;
     if (existing.length >= MAX_WORDS) return false;
-    setWordListText(listTextFromWords([...existing, cleaned]));
-    placeWordRandomly(cleaned);
-    return true;
+    return placeWordRandomly(cleaned);
   }
 
   function removeWordFromList(word: string) {
     const existing = wordsFromListText(wordListText);
     if (!existing.includes(word)) return;
     setWordListText(listTextFromWords(existing.filter((w) => w !== word)));
+    removeWordFromBoard(word);
   }
 
   function updateWordInput(index: number, value: string) {

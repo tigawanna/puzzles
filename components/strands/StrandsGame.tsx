@@ -1,7 +1,15 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Check, Ellipsis, Lightbulb, Plus, RotateCcw, Sparkles, X } from "lucide-react";
+import {
+  Check,
+  CircleHelp,
+  Layers,
+  Lightbulb,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -93,8 +101,8 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="flex items-center justify-between px-4 py-3 md:px-6">
-        <div className="flex items-center gap-2">
+      <header className="flex items-center justify-between gap-2 px-4 py-3 md:px-6">
+        <div className="flex min-w-0 items-center gap-2">
           <span className="grid grid-cols-2 gap-0.5" aria-hidden>
             <span className="size-1.5 rounded-full bg-foreground" />
             <span className="size-1.5 rounded-full bg-foreground" />
@@ -103,14 +111,30 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           </span>
           <span className="text-lg font-semibold tracking-tight">Strands</span>
         </div>
-        <button
-          type="button"
-          aria-label="Open menu"
-          className="rounded-full bg-surface p-2 text-muted ring-1 ring-border"
-          onClick={() => setHelpOpen(true)}
-        >
-          <Ellipsis className="size-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1 overflow-x-auto">
+          <Link
+            href="/admin"
+            className="rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent"
+          >
+            Create
+          </Link>
+          <Link
+            href="/archive"
+            aria-label="All puzzles"
+            className="hidden rounded-full bg-surface p-2 text-muted ring-1 ring-border hover:text-foreground"
+          >
+            <Layers className="size-4" />
+          </Link>
+          <ThemeToggle iconOnly />
+          <button
+            type="button"
+            aria-label="How to play"
+            className="rounded-full bg-surface p-2 text-muted ring-1 ring-border hover:text-foreground"
+            onClick={() => setHelpOpen(true)}
+          >
+            <CircleHelp className="size-4" />
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-8">
@@ -180,19 +204,13 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
         <div className="fixed inset-0 bg-background/70" aria-hidden />
         <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
           <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <DialogTitle className="text-xl font-semibold text-foreground">Menu</DialogTitle>
-                <p className="mt-1 text-sm text-muted">
-                  Keep the board clear. Put everything else here.
-                </p>
-              </div>
-              <Link
-                href="/admin"
-                className="rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent"
-              >
-                Create
-              </Link>
+            <div>
+              <DialogTitle className="text-xl font-semibold text-foreground">
+                How to play
+              </DialogTitle>
+              <p className="mt-1 text-sm text-muted">
+                Find every theme word, then the spangram that ties them together.
+              </p>
             </div>
             <ul className="mt-5 space-y-2 text-sm leading-6 text-muted">
               <li>Drag a path of neighboring letters (8 directions).</li>
@@ -205,7 +223,6 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
               Theme words: {themeWordList}, and the spangram {spangramWord}.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <ThemeToggle />
               <ChromeButton onClick={reset}>
                 <RotateCcw className="size-3.5" />
                 Restart
@@ -228,16 +245,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
 type PlayedTone = "found" | "hint" | "miss" | "extra" | "idle" | "guess";
 
 function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
-  const Icon =
-    tone === "found"
-      ? Check
-      : tone === "miss"
-        ? X
-        : tone === "extra"
-          ? Plus
-          : tone === "hint"
-            ? Lightbulb
-            : null;
+  const Icon = tone === "found" ? Check : tone === "miss" ? X : tone === "hint" ? Lightbulb : null;
   const status =
     tone === "found"
       ? "theme word"
@@ -257,6 +265,9 @@ function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
       className="mt-4 flex min-h-7 items-center justify-center gap-2 text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink"
     >
       <span>{word || "\u00a0"}</span>
+      {word && tone === "extra" ? (
+        <span className="text-[0.65rem] font-semibold tracking-[0.16em] uppercase">extra</span>
+      ) : null}
       {word && Icon ? <Icon className="size-4 shrink-0 stroke-[2.5]" aria-hidden /> : null}
     </p>
   );

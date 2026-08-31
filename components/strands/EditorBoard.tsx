@@ -217,7 +217,7 @@ export function EditorBoard({
                         ? "gap"
                         : "idle"
               }
-              className={`m-0.75 flex size-[calc(100%-6px)] items-center justify-center rounded-md bg-background font-semibold uppercase tracking-wide text-muted ring-1 ring-inset ring-border data-[tone=found]:bg-strand/40 data-[tone=found]:text-foreground data-[tone=found]:ring-strand data-[tone=guess]:bg-strand-active/50 data-[tone=guess]:text-foreground data-[tone=guess]:ring-preview data-[tone=gap]:ring-faint/80 data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview ${compact ? "text-base" : "text-[1.35rem]"}`}
+              className={`m-0.75 flex size-[calc(100%-6px)] items-center justify-center rounded-md bg-background font-semibold uppercase tracking-wide text-muted ring-1 ring-inset ring-border data-[tone=found]:bg-strand/40 data-[tone=found]:text-faint data-[tone=found]:ring-strand data-[tone=guess]:bg-strand-active/50 data-[tone=guess]:text-foreground data-[tone=guess]:ring-preview data-[tone=gap]:ring-faint/80 data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview ${compact ? "text-base" : "text-[1.35rem]"}`}
               aria-label={`Cell ${index + 1}${letter ? `: ${letter}` : ""}`}
             >
               {letter}

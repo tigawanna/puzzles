@@ -19,10 +19,6 @@
     "doctor": "pnpm dlx react-doctor@latest -y",
     "prepare": "simple-git-hooks"
   },
-  "simple-git-hooks": {
-    "pre-commit": "pnpm lint && pnpm typecheck",
-    "pre-push": "pnpm lint && pnpm typecheck && pnpm build"
-  },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
     "@libsql/client": "^0.17.4",
@@ -48,6 +44,10 @@
     "simple-git-hooks": "^2.13.1",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm lint && pnpm typecheck",
+    "pre-push": "pnpm lint && pnpm typecheck && pnpm build"
   },
   "packageManager": "pnpm@10.27.0",
   "pnpm": {
