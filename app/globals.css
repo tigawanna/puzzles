@@ -59,23 +59,23 @@
   --extra: oklch(0.55 0.1 280);
   --accent: oklch(0.58 0.2 35);
   --on-accent: oklch(0.99 0.01 90);
-  --found-95: oklch(0.3 0.08 155);
-  --found-5: oklch(0.94 0.035 155);
+  --found-95: oklch(0.94 0.035 155);
+  --found-5: oklch(0.3 0.08 155);
   --found-edge: oklch(0.55 0.08 155);
   --found-ink: oklch(0.38 0.1 155);
-  --miss-95: oklch(0.3 0.1 25);
-  --miss-5: oklch(0.95 0.03 25);
+  --miss-95: oklch(0.95 0.03 25);
+  --miss-5: oklch(0.3 0.1 25);
   --miss-edge: oklch(0.6 0.1 25);
   --miss-ink: oklch(0.45 0.14 25);
-  --extra-95: oklch(0.3 0.08 280);
-  --extra-5: oklch(0.95 0.03 280);
+  --extra-95: oklch(0.95 0.03 280);
+  --extra-5: oklch(0.3 0.08 280);
   --extra-edge: oklch(0.58 0.08 280);
   --extra-ink: oklch(0.42 0.1 280);
-  --hint-95: oklch(0.32 0.1 80);
-  --hint-5: oklch(0.95 0.04 80);
+  --hint-95: oklch(0.95 0.04 80);
+  --hint-5: oklch(0.32 0.1 80);
   --hint-edge: oklch(0.6 0.1 80);
-  --info-95: oklch(0.3 0.05 230);
-  --info-5: oklch(0.94 0.025 230);
+  --info-95: oklch(0.94 0.025 230);
+  --info-5: oklch(0.3 0.05 230);
   --info-edge: oklch(0.55 0.06 230);
 }
 
@@ -130,6 +130,16 @@ body {
 
 [data-board] {
   forced-color-adjust: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-board] * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

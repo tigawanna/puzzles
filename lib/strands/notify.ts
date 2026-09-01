@@ -12,28 +12,28 @@ const BASE: CSSProperties = {
 
 const STYLES: Record<NotifyKind, CSSProperties> = {
   found: {
-    background: "var(--found-95)",
-    color: "var(--found-5)",
+    background: "var(--found-5)",
+    color: "var(--found-95)",
     border: "1px solid var(--found-edge)",
   },
   miss: {
-    background: "var(--miss-95)",
-    color: "var(--miss-5)",
+    background: "var(--miss-5)",
+    color: "var(--miss-95)",
     border: "1px solid var(--miss-edge)",
   },
   extra: {
-    background: "var(--extra-95)",
-    color: "var(--extra-5)",
+    background: "var(--extra-5)",
+    color: "var(--extra-95)",
     border: "1px solid var(--extra-edge)",
   },
   hint: {
-    background: "var(--hint-95)",
-    color: "var(--hint-5)",
+    background: "var(--hint-5)",
+    color: "var(--hint-95)",
     border: "1px solid var(--hint-edge)",
   },
   info: {
-    background: "var(--info-95)",
-    color: "var(--info-5)",
+    background: "var(--info-5)",
+    color: "var(--info-95)",
     border: "1px solid var(--info-edge)",
   },
 };

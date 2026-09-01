@@ -99,6 +99,7 @@ export function PuzzleEditor() {
           currentPath={currentPath}
           selectedIndex={selectedIndex}
           showGaps={showGaps}
+          interactive={false}
           onSelectCell={setSelectedIndex}
           onCellLetter={(index, letter) => setCellLetter(index, letter, locked)}
           onCell={(index) => onCell(index, locked)}

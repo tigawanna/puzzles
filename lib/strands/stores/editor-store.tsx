@@ -223,13 +223,26 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             notify("miss", "Add words in the list first");
             return false;
           }
-          const arrangement = autoArrangeWords(parsedWords, {
-            seed: Date.now(),
-            spangram: state.selectedSpangram,
-            preserveOrder: !shuffle,
-            minCellCount: Math.max(CELL_COUNT, state.letters.length),
-            preferTop: shuffle ? false : true,
-          });
+          const attempts = shuffle ? 3 : 1;
+          const baseSeed = Date.now();
+          let arrangement = null;
+          for (let i = 0; i < attempts; i += 1) {
+            const next = autoArrangeWords(parsedWords, {
+              seed: baseSeed + i * 104729,
+              spangram: state.selectedSpangram,
+              preserveOrder: !shuffle,
+              minCellCount: Math.max(CELL_COUNT, state.letters.length),
+              preferTop: !shuffle,
+            });
+            if (next.failed.length === 0) {
+              arrangement = next;
+              break;
+            }
+          }
+          if (!arrangement) {
+            notify("miss", "Not arrangeable — remove one word and add it later");
+            return false;
+          }
           set({
             letters: arrangement.letters,
             words: arrangement.words,
@@ -241,13 +254,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             pendingWord: "",
             nextIsSpangram: false,
           });
-          if (arrangement.failed.length > 0) {
-            notify(
-              "miss",
-              `Placed ${arrangement.words.length}; could not fit ${arrangement.failed.join(", ")}`,
-            );
-          }
-          return arrangement.failed.length === 0;
+          return true;
         },
 
         placeWordRandomly: (inputWord) => {

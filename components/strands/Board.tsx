@@ -11,6 +11,8 @@ type BoardProps = {
   missPath?: number[];
   extraPath?: number[];
   disabled?: boolean;
+  /** When false (shared / preview), letters cannot be clicked or drawn. Default true. */
+  interactive?: boolean;
   onCell: (index: number) => void;
   onRelease: () => void;
 };
@@ -36,9 +38,11 @@ export function Board({
   missPath = [],
   extraPath = [],
   disabled = false,
+  interactive = true,
   onCell,
   onRelease,
 }: BoardProps) {
+  const inert = disabled || !interactive;
   const rows = rowCountForLetters(letters);
   const foundSet = new Set(found.flatMap((word) => word.path));
   const currentSet = new Set(currentPath);
@@ -47,7 +51,7 @@ export function Board({
   const hintSet = new Set(hinted?.path ?? []);
 
   function handlePoint(event: React.PointerEvent<HTMLDivElement>) {
-    if (disabled) return;
+    if (inert) return;
     if (event.buttons !== 1 && event.pointerType !== "touch") return;
     const rect = event.currentTarget.getBoundingClientRect();
     const index = cellFromPoint(event.clientX, event.clientY, rect, rows);
@@ -58,11 +62,11 @@ export function Board({
   return (
     <div
       data-board
-      data-disabled={disabled ? "true" : undefined}
+      data-disabled={inert ? "true" : undefined}
       className="relative mx-auto w-full max-w-88 touch-none select-none data-[disabled=true]:pointer-events-none"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={(event) => {
-        if (disabled) return;
+        if (inert) return;
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
@@ -71,8 +75,8 @@ export function Board({
         handlePoint(event);
       }}
       onPointerMove={handlePoint}
-      onPointerUp={disabled ? undefined : onRelease}
-      onPointerCancel={disabled ? undefined : onRelease}
+      onPointerUp={inert ? undefined : onRelease}
+      onPointerCancel={inert ? undefined : onRelease}
     >
       <svg
         viewBox={`0 0 ${COLS} ${rows}`}

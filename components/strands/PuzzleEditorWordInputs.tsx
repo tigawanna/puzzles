@@ -40,7 +40,7 @@ export function PuzzleEditorWordInputs({
                 value={value}
                 onChange={(event) => onChange(index, event.target.value)}
                 placeholder={`Word ${index + 1}`}
-                className="w-full bg-transparent text-sm font-semibold tracking-wide text-foreground outline-none"
+                className="w-full bg-transparent text-base font-semibold tracking-wide text-foreground outline-none"
               />
               <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
                 <button

@@ -28,6 +28,8 @@ type EditorBoardProps = {
   selectedIndex: number | null;
   showGaps?: boolean;
   compact?: boolean;
+  /** When false (shared / preview), letters cannot be clicked or drawn. Default true. */
+  interactive?: boolean;
   onSelectCell: (index: number) => void;
   onCellLetter: (index: number, letter: string) => void;
   onCell: (index: number) => void;
@@ -41,6 +43,7 @@ export function EditorBoard({
   selectedIndex,
   showGaps = true,
   compact = false,
+  interactive = true,
   onSelectCell,
   onCellLetter,
   onCell,
@@ -65,6 +68,7 @@ export function EditorBoard({
   }, [selectedIndex]);
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (!interactive) return;
     if (event.button !== 0 && event.pointerType !== "touch") return;
     const index = cellAt(event, rows);
     drag.current = {
@@ -81,6 +85,7 @@ export function EditorBoard({
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!interactive) return;
     const state = drag.current;
     if (!state) return;
     if (event.buttons !== 1 && event.pointerType !== "touch") return;
@@ -100,7 +105,7 @@ export function EditorBoard({
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     const state = drag.current;
     drag.current = null;
-    if (!state) return;
+    if (!interactive || !state) return;
 
     if (!state.tracing) {
       const index = cellAt(event, rows) ?? state.cell;
@@ -118,7 +123,8 @@ export function EditorBoard({
     <div
       data-board
       data-compact={compact ? "true" : undefined}
-      className="relative mx-auto w-full touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border data-[compact=true]:max-w-56 max-w-88"
+      data-interactive={interactive ? "true" : "false"}
+      className="relative mx-auto w-[70%] max-w-72 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border data-[compact=true]:max-w-56 data-[interactive=false]:pointer-events-none"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

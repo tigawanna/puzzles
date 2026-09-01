@@ -38,11 +38,6 @@ export function WordTagInput({
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();
       commitInput();
-      return;
-    }
-    if (event.key === "Backspace" && inputValue === "" && words.length > 0) {
-      event.preventDefault();
-      onRemoveWord(words[words.length - 1]!);
     }
   }
 
@@ -74,30 +69,32 @@ export function WordTagInput({
       }}
       className="w-full min-w-0"
     >
-      <div
-        data-focused={focused ? "true" : undefined}
-        className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-2xl bg-surface px-3 py-1.5 ring-1 ring-inset ring-border data-[focused=true]:ring-2 data-[focused=true]:ring-preview"
-      >
-        {words.map((word) => (
-          <span
-            key={word}
-            className="inline-flex max-w-full items-center gap-0.5 rounded-md bg-background py-0.5 pl-2.5 pr-1 text-sm font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border"
-          >
-            <span className="truncate">{word}</span>
-            <button
-              type="button"
-              aria-label={`Remove ${word}`}
-              className="shrink-0 rounded-sm p-0.5 text-faint hover:bg-surface hover:text-miss"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRemoveWord(word);
-              }}
+      {words.length > 0 ? (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {words.map((word) => (
+            <span
+              key={word}
+              className="inline-flex max-w-full items-center gap-0.5 rounded-md bg-surface py-0.5 pl-2.5 pr-1 text-sm font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border"
             >
-              <X className="size-3.5" />
-            </button>
-          </span>
-        ))}
-        {atMax ? null : (
+              <span className="truncate">{word}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${word}`}
+                className="shrink-0 rounded-sm p-0.5 text-faint hover:bg-background hover:text-miss"
+                onClick={() => onRemoveWord(word)}
+              >
+                <X className="size-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {atMax ? null : (
+        <div
+          data-focused={focused ? "true" : undefined}
+          className="rounded-2xl bg-surface px-3 py-1.5 ring-1 ring-inset ring-border data-[focused=true]:ring-2 data-[focused=true]:ring-preview"
+        >
           <input
             ref={inputRef}
             value={inputValue}
@@ -106,14 +103,17 @@ export function WordTagInput({
             onPaste={handlePaste}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            placeholder={words.length === 0 ? "Type a word, press Enter" : "Add another…"}
+            placeholder="Type a word, press Enter"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="characters"
             spellCheck={false}
-            className="min-w-24 flex-1 bg-transparent py-0.5 text-sm text-foreground outline-none placeholder:text-faint"
+            enterKeyHint="done"
+            className="w-full bg-transparent py-1.5 text-base text-foreground outline-none placeholder:text-faint"
           />
-        )}
-        {hint ? <span className="py-0.5 text-xs text-faint">{hint}</span> : null}
-      </div>
+        </div>
+      )}
+      {hint ? <p className="mt-1.5 text-xs text-faint">{hint}</p> : null}
     </form>
   );
 }

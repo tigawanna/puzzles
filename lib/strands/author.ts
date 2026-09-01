@@ -58,6 +58,24 @@ function seeded(seed: number) {
   };
 }
 
+function orderForPlacement(
+  words: string[],
+  options: { preserveOrder?: boolean } | undefined,
+  seed: number,
+) {
+  if (words.length <= 1 || options?.preserveOrder) return [...words];
+  const byLength = new Map<number, string[]>();
+  for (const word of words) {
+    const group = byLength.get(word.length) ?? [];
+    group.push(word);
+    byLength.set(word.length, group);
+  }
+  const ordered: string[] = [];
+  for (const length of [...byLength.keys()].sort((a, b) => b - a)) {
+    ordered.push(...shuffleWords(byLength.get(length)!, seed + length));
+  }
+  return ordered;
+}
 function shuffleWords(words: string[], seed: number) {
   const next = [...words];
   const random = seeded(seed);
@@ -95,8 +113,7 @@ export function autoArrangeWords(
   const chosenSpangram =
     spangram ??
     words.reduce((longest, word) => (word.length > longest.length ? word : longest), "");
-  const ordered =
-    options?.preserveOrder || words.length <= 1 ? [...words] : shuffleWords(words, seed);
+  const ordered = orderForPlacement(words, options, seed);
 
   let letters = "".padEnd(cellCount, " ");
   let arrangedWords: ThemeWord[] = [];
