@@ -25,13 +25,23 @@ export function WordTagInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const [inputValue, setInputValue] = useState("");
   const [focused, setFocused] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const atMax = words.length >= maxWords;
 
   function commitInput() {
+    setError(null);
     if (atMax) return;
     const word = cleanWord(inputValue.trim());
-    if (word.length < 4) return;
-    if (onAddWord(word)) setInputValue("");
+    if (word.length === 0) return;
+    if (word.length < 4) {
+      setError("Words need at least 4 letters");
+      return;
+    }
+    if (onAddWord(word)) {
+      setInputValue("");
+    } else {
+      setError("Couldn't add that word");
+    }
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -58,7 +68,10 @@ export function WordTagInput({
         added = true;
       }
     }
-    if (added) setInputValue("");
+    if (added) {
+      setInputValue("");
+      setError(null);
+    }
   }
 
   return (
@@ -70,20 +83,20 @@ export function WordTagInput({
       className="w-full min-w-0"
     >
       {words.length > 0 ? (
-        <div className="mb-2 flex flex-wrap gap-1.5">
+        <div className="mb-2 flex flex-wrap gap-2">
           {words.map((word) => (
             <span
               key={word}
-              className="inline-flex max-w-full items-center gap-0.5 rounded-md bg-surface py-0.5 pl-2.5 pr-1 text-sm font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border"
+              className="inline-flex max-w-full items-center gap-1 rounded-lg bg-surface py-1 pl-3 pr-1.5 text-base font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border"
             >
-              <span className="truncate">{word}</span>
+              <span className="truncate uppercase">{word}</span>
               <button
                 type="button"
                 aria-label={`Remove ${word}`}
-                className="shrink-0 rounded-sm p-0.5 text-faint hover:bg-background hover:text-miss"
+                className="shrink-0 rounded-sm p-1 text-faint hover:bg-background hover:text-miss"
                 onClick={() => onRemoveWord(word)}
               >
-                <X className="size-3.5" />
+                <X className="size-4" />
               </button>
             </span>
           ))}
@@ -93,12 +106,16 @@ export function WordTagInput({
       {atMax ? null : (
         <div
           data-focused={focused ? "true" : undefined}
-          className="rounded-2xl bg-surface px-3 py-1.5 ring-1 ring-inset ring-border data-[focused=true]:ring-2 data-[focused=true]:ring-preview"
+          data-error={error ? "true" : undefined}
+          className="rounded-2xl bg-surface px-3 py-1.5 ring-1 ring-inset ring-border data-[error=true]:ring-miss data-[focused=true]:ring-2 data-[focused=true]:ring-preview data-[error=true]:data-[focused=true]:ring-miss"
         >
           <input
             ref={inputRef}
             value={inputValue}
-            onChange={(event) => setInputValue(event.target.value)}
+            onChange={(event) => {
+              setInputValue(event.target.value);
+              if (error) setError(null);
+            }}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
             onFocus={() => setFocused(true)}
@@ -106,14 +123,15 @@ export function WordTagInput({
             placeholder="Type a word, press Enter"
             autoComplete="off"
             autoCorrect="off"
-            autoCapitalize="characters"
+            autoCapitalize="off"
             spellCheck={false}
             enterKeyHint="done"
-            className="w-full bg-transparent py-1.5 text-base text-foreground outline-none placeholder:text-faint"
+            className="w-full bg-transparent py-2 text-base uppercase text-foreground outline-none placeholder:normal-case placeholder:text-faint"
           />
         </div>
       )}
-      {hint ? <p className="mt-1.5 text-xs text-faint">{hint}</p> : null}
+      {error ? <p className="mt-1.5 text-xs text-miss">{error}</p> : null}
+      {hint && !error ? <p className="mt-1.5 text-xs text-faint">{hint}</p> : null}
     </form>
   );
 }

@@ -7,7 +7,6 @@ import {
   draftPuzzle,
   fillEmptyCells,
   parseWordList,
-  placeWordOnOpenCells,
   wordId,
 } from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
@@ -38,6 +37,29 @@ type EditorEphemeral = {
 
 function wordListTextFor(words: ThemeWord[]) {
   return words.map((word) => word.word).join("\n");
+}
+
+function tryArrangeWords(
+  parsedWords: string[],
+  options: {
+    shuffle: boolean;
+    spangram: string | null;
+    minCellCount: number;
+  },
+) {
+  const attempts = options.shuffle ? 3 : 1;
+  const baseSeed = Date.now();
+  for (let i = 0; i < attempts; i += 1) {
+    const next = autoArrangeWords(parsedWords, {
+      seed: baseSeed + i * 104729,
+      spangram: options.spangram,
+      preserveOrder: !options.shuffle,
+      minCellCount: options.minCellCount,
+      preferTop: !options.shuffle,
+    });
+    if (next.failed.length === 0) return next;
+  }
+  return null;
 }
 
 export type EditorState = EditorDraftFields &
@@ -223,22 +245,11 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             notify("miss", "Add words in the list first");
             return false;
           }
-          const attempts = shuffle ? 3 : 1;
-          const baseSeed = Date.now();
-          let arrangement = null;
-          for (let i = 0; i < attempts; i += 1) {
-            const next = autoArrangeWords(parsedWords, {
-              seed: baseSeed + i * 104729,
-              spangram: state.selectedSpangram,
-              preserveOrder: !shuffle,
-              minCellCount: Math.max(CELL_COUNT, state.letters.length),
-              preferTop: !shuffle,
-            });
-            if (next.failed.length === 0) {
-              arrangement = next;
-              break;
-            }
-          }
+          const arrangement = tryArrangeWords(parsedWords, {
+            shuffle,
+            spangram: state.selectedSpangram,
+            minCellCount: Math.max(CELL_COUNT, state.letters.length),
+          });
           if (!arrangement) {
             notify("miss", "Not arrangeable — remove one word and add it later");
             return false;
@@ -269,38 +280,12 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
           }
           const listed = parseWordList(state.wordListText);
           const nextList = listed.includes(word) ? listed : [...listed, word];
-          const placed = placeWordOnOpenCells(state.letters, state.words, word, {
-            seed: Date.now(),
-            preferTop: true,
-            isSpangram:
-              state.selectedSpangram != null ? state.selectedSpangram === word : undefined,
-          });
-          if (placed) {
-            const nextWords = placed.word.isSpangram
-              ? state.words.map((item) => ({ ...item, isSpangram: false })).concat(placed.word)
-              : [...state.words, placed.word];
-            set({
-              letters: placed.letters,
-              words: nextWords,
-              wordListText: nextList.join("\n"),
-              selectedSpangram: nextWords.find((item) => item.isSpangram)?.word ?? null,
-              currentPath: [],
-              selectedIndex: null,
-              pendingWord: "",
-              nextIsSpangram: false,
-            });
-            return true;
-          }
-
-          const ordered = [word, ...listed.filter((item) => item !== word)];
-          const arrangement = autoArrangeWords(ordered, {
-            seed: Date.now(),
+          const arrangement = tryArrangeWords(nextList, {
+            shuffle: true,
             spangram: state.selectedSpangram,
-            preserveOrder: true,
             minCellCount: Math.max(CELL_COUNT, state.letters.length),
-            preferTop: true,
           });
-          if (!arrangement.words.some((item) => item.word === word)) {
+          if (!arrangement) {
             notify("miss", "Couldn't fit that word on the grid");
             return false;
           }

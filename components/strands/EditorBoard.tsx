@@ -124,7 +124,7 @@ export function EditorBoard({
       data-board
       data-compact={compact ? "true" : undefined}
       data-interactive={interactive ? "true" : "false"}
-      className="relative mx-auto w-[70%] max-w-72 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border data-[compact=true]:max-w-56 data-[interactive=false]:pointer-events-none"
+      className="relative mx-auto w-[58%] max-w-52 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border data-[compact=true]:max-w-48 data-[interactive=false]:pointer-events-none"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

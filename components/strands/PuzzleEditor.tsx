@@ -1,10 +1,13 @@
 "use client";
 
-import { BookOpen, PaintBucket, RotateCcw, Shuffle } from "lucide-react";
+import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
+import { BookOpen, CircleHelp, PaintBucket, RotateCcw, Shuffle, X } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { EditorBoard } from "@/components/strands/EditorBoard";
 import { PuzzleEditorPublishSheet } from "@/components/strands/PuzzleEditorPublishSheet";
 import { PuzzleEditorWordListDrawer } from "@/components/strands/PuzzleEditorWordListDrawer";
+import { ThemeToggle } from "@/components/strands/ThemeToggle";
 import { WordTagInput } from "@/components/strands/WordTagInput";
 import { usePuzzleEditorController } from "@/components/strands/usePuzzleEditorController";
 import { COLS } from "@/lib/strands/types";
@@ -14,6 +17,7 @@ const toolButtonClass =
 
 export function PuzzleEditor() {
   const editor = usePuzzleEditorController();
+  const [helpOpen, setHelpOpen] = useState(false);
   const {
     theme,
     letters,
@@ -63,21 +67,33 @@ export function PuzzleEditor() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex shrink-0 items-center gap-2 px-4 py-3">
+      <header className="relative flex shrink-0 items-center px-4 py-3">
         <Link href="/" className="text-sm font-medium text-muted hover:text-foreground">
-          Play
+          Back to Game
         </Link>
-        <span className="flex-1 text-center text-sm font-semibold text-foreground">Create</span>
-        <button
-          type="button"
-          className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-on-accent"
-          onClick={() => setPublishOpen(true)}
-        >
-          Publish
-        </button>
+        <span className="pointer-events-none absolute inset-x-0 text-center text-sm font-semibold text-foreground">
+          Custom Creator
+        </span>
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Help and appearance"
+            className="rounded-full p-2 text-muted hover:text-foreground"
+            onClick={() => setHelpOpen(true)}
+          >
+            <CircleHelp className="size-5" />
+          </button>
+          <button
+            type="button"
+            className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-on-accent"
+            onClick={() => setPublishOpen(true)}
+          >
+            Publish
+          </button>
+        </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 pb-10">
+      <main className="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pb-8">
         <input
           value={theme}
           onChange={(event) => setTheme(event.target.value)}
@@ -99,6 +115,7 @@ export function PuzzleEditor() {
           currentPath={currentPath}
           selectedIndex={selectedIndex}
           showGaps={showGaps}
+          compact
           interactive={false}
           onSelectCell={setSelectedIndex}
           onCellLetter={(index, letter) => setCellLetter(index, letter, locked)}
@@ -163,6 +180,43 @@ export function PuzzleEditor() {
         }}
         onSelectSpangram={setSelectedSpangram}
       />
+
+      <Dialog open={helpOpen} onClose={setHelpOpen} className="relative z-50">
+        <div className="fixed inset-0 bg-background/70" aria-hidden />
+        <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
+          <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <DialogTitle className="text-xl font-semibold text-foreground">Creator help</DialogTitle>
+                <p className="mt-1 text-sm text-muted">
+                  Add theme words, rearrange the grid, then publish.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                className="shrink-0 rounded-full p-1.5 text-muted hover:bg-background hover:text-foreground"
+                onClick={() => setHelpOpen(false)}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <ul className="mt-5 space-y-2 text-sm leading-6 text-muted">
+              <li>Type words (4+ letters) and press Enter to place them on the grid.</li>
+              <li>Words rearrange automatically after each submission.</li>
+              <li>Use Fill leftovers to complete empty cells before publishing.</li>
+              <li>Pick a spangram when you publish.</li>
+            </ul>
+            <div className="mt-6 flex items-center justify-between gap-4 border-t border-border pt-4">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Appearance</p>
+                <p className="text-xs text-muted">Light or dark mode</p>
+              </div>
+              <ThemeToggle iconOnly />
+            </div>
+          </DialogPanel>
+        </div>
+      </Dialog>
     </div>
   );
 }

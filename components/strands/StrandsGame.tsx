@@ -1,12 +1,11 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Check, CircleHelp, Layers, Lightbulb, RotateCcw, Sparkles, X } from "lucide-react";
+import { Check, CircleHelp, Eye, Lightbulb, RotateCcw, Settings, Sparkles, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Board } from "@/components/strands/Board";
-import { ThemeToggle } from "@/components/strands/ThemeToggle";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
 import { usePlayerStore } from "@/lib/strands/stores/player-store";
@@ -54,6 +53,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
   );
 
   const flashTimer = useRef<number>(0);
+  const [showAllPaths, setShowAllPaths] = useState(false);
 
   const foundSet = useMemo(() => new Set(foundIds), [foundIds]);
   const found = useMemo(
@@ -92,8 +92,8 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
   );
 
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="flex items-center justify-between gap-2 px-4 py-3 md:px-6">
+    <div className="flex h-dvh flex-col">
+      <header className="flex shrink-0 items-center justify-between gap-2 px-4 py-2.5 md:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid grid-cols-2 gap-0.5" aria-hidden>
             <span className="size-1.5 rounded-full bg-foreground" />
@@ -103,36 +103,27 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           </span>
           <span className="text-lg font-semibold tracking-tight">Strands</span>
         </div>
-        <div className="flex shrink-0 items-center gap-1 overflow-x-auto">
+        <div className="flex shrink-0 items-center gap-1.5">
+          {process.env.NODE_ENV !== "production" ? (
+            <DevShowPathsButton
+              active={showAllPaths}
+              onHoldStart={() => setShowAllPaths(true)}
+              onHoldEnd={() => setShowAllPaths(false)}
+            />
+          ) : null}
           <Link
             href="/admin"
-            className="rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent"
+            className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent"
           >
-            Create
+            Create Custom
           </Link>
-          <Link
-            href="/archive"
-            aria-label="All puzzles"
-            className="hidden rounded-full bg-surface p-2 text-muted ring-1 ring-border hover:text-foreground"
-          >
-            <Layers className="size-4" />
-          </Link>
-          <ThemeToggle iconOnly />
-          <button
-            type="button"
-            aria-label="How to play"
-            className="rounded-full bg-surface p-2 text-muted ring-1 ring-border hover:text-foreground"
-            onClick={() => setHelpOpen(true)}
-          >
-            <CircleHelp className="size-4" />
-          </button>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-8">
-        <div className="pt-2 text-center">
-          <p className="text-xs tracking-[0.18em] text-muted uppercase">Theme</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+      <main className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-4">
+        <div className="shrink-0 pt-1 text-center">
+          <p className="text-[0.65rem] tracking-[0.18em] text-muted uppercase">Theme</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
             {puzzle.theme}
           </h1>
         </div>
@@ -142,7 +133,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
         />
 
-        <div className="relative mx-auto w-full max-w-88">
+        <div className="relative mx-auto my-auto w-[86%] max-w-[17rem] min-h-0 flex-1 flex items-center justify-center sm:w-full sm:max-w-80">
           <Board
             letters={puzzle.letters}
             found={found}
@@ -150,6 +141,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
             currentPath={currentPath}
             missPath={missPath}
             extraPath={extraPath}
+            previewWords={showAllPaths ? puzzle.words : undefined}
             disabled={complete}
             onCell={(index) => onCell(index, locked)}
             onRelease={() => onRelease(puzzle)}
@@ -167,49 +159,61 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
             </div>
           ) : null}
         </div>
+      </main>
 
-        <div className="mt-5 flex items-center justify-center gap-3">
-          <div
-            className="flex items-center gap-2"
-            role="img"
-            aria-label={`${found.length} of ${puzzle.words.length} words found${hinted ? ", one hinted" : ""}`}
-          >
-            {puzzle.words.map((word) => (
-              <span
-                key={word.id}
-                data-state={
-                  foundSet.has(word.id)
-                    ? word.isSpangram
-                      ? "spangram"
-                      : "found"
-                    : word.id === hintedId
-                      ? "hinted"
-                      : "locked"
-                }
-                className="size-3 rounded-full bg-faint/55 ring-2 ring-transparent data-[state=found]:bg-strand data-[state=found]:ring-strand data-[state=spangram]:bg-strand-found data-[state=spangram]:ring-strand-found data-[state=hinted]:bg-hint/30 data-[state=hinted]:ring-hint data-[state=hinted]:animate-pulse"
-                title={
-                  foundSet.has(word.id) ? word.word : word.id === hintedId ? "Hinted" : "Locked"
-                }
-              />
-            ))}
-          </div>
-          <span className="text-sm tabular-nums text-muted">
-            {found.length}/{puzzle.words.length}
-          </span>
-        </div>
+      {complete ? null : (
+        <footer className="shrink-0 border-t border-border px-4 py-2.5">
+          <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2">
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              className="rounded-full p-2 text-muted hover:text-foreground"
+            >
+              <Settings className="size-5" />
+            </Link>
 
-        {complete ? null : (
-          <>
-            <div className="mt-5 flex justify-center">
+            <div className="flex min-w-0 items-center gap-2">
+              <div
+                className="flex items-center gap-1.5"
+                role="img"
+                aria-label={`${found.length} of ${puzzle.words.length} words found${hinted ? ", one hinted" : ""}`}
+              >
+                {puzzle.words.map((word) => (
+                  <span
+                    key={word.id}
+                    data-state={
+                      foundSet.has(word.id)
+                        ? word.isSpangram
+                          ? "spangram"
+                          : "found"
+                        : word.id === hintedId
+                          ? "hinted"
+                          : "locked"
+                    }
+                    className="size-2.5 rounded-full bg-faint/55 ring-2 ring-transparent data-[state=found]:bg-strand data-[state=found]:ring-strand data-[state=spangram]:bg-strand-found data-[state=spangram]:ring-strand-found data-[state=hinted]:bg-hint/30 data-[state=hinted]:ring-hint data-[state=hinted]:animate-pulse"
+                    title={
+                      foundSet.has(word.id) ? word.word : word.id === hintedId ? "Hinted" : "Locked"
+                    }
+                  />
+                ))}
+              </div>
+              <span className="text-xs tabular-nums text-muted">
+                {found.length}/{puzzle.words.length}
+              </span>
               <HintButton charge={charge} onClick={() => hint(puzzle)} />
             </div>
-            <p className="mt-3 text-center text-xs text-faint">
-              {extras.length === 1 ? "1 extra word found" : `${extras.length} extra words found`} ·{" "}
-              {puzzle.wordsPerHint} extras unlock a hint
-            </p>
-          </>
-        )}
-      </main>
+
+            <button
+              type="button"
+              aria-label="How to play"
+              className="rounded-full p-2 text-muted hover:text-foreground"
+              onClick={() => setHelpOpen(true)}
+            >
+              <CircleHelp className="size-5" />
+            </button>
+          </div>
+        </footer>
+      )}
 
       <Dialog open={helpOpen} onClose={setHelpOpen} className="relative z-50">
         <div className="fixed inset-0 bg-background/70" aria-hidden />
@@ -233,7 +237,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
             <p className="mt-4 text-sm text-faint">
               Theme words: {themeWordList}, and the spangram {spangramWord}.
             </p>
-            <div className="mt-6 flex flex-wrap gap-2">
+            <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
               <ChromeButton onClick={reset}>
                 <RotateCcw className="size-3.5" />
                 Restart
@@ -255,6 +259,41 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
 
 type PlayedTone = "found" | "hint" | "miss" | "extra" | "idle" | "guess";
 
+function DevShowPathsButton({
+  active,
+  onHoldStart,
+  onHoldEnd,
+}: {
+  active: boolean;
+  onHoldStart: () => void;
+  onHoldEnd: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label="Hold to show all word paths"
+      data-active={active ? "true" : undefined}
+      className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1.5 text-xs font-semibold text-muted ring-1 ring-border select-none touch-none data-[active=true]:bg-hint data-[active=true]:text-background data-[active=true]:ring-hint"
+      onContextMenu={(event) => event.preventDefault()}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          /* ignore */
+        }
+        onHoldStart();
+      }}
+      onPointerUp={onHoldEnd}
+      onPointerCancel={onHoldEnd}
+      onLostPointerCapture={onHoldEnd}
+    >
+      <Eye className="size-3.5" />
+      Paths
+    </button>
+  );
+}
+
 function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
   const Icon = tone === "found" ? Check : tone === "miss" ? X : tone === "hint" ? Lightbulb : null;
   const status =
@@ -273,7 +312,7 @@ function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
       data-tone={tone}
       aria-live="polite"
       aria-label={word && status ? `${word}, ${status}` : undefined}
-      className="mt-4 flex min-h-7 items-center justify-center gap-2 text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink"
+      className="mt-2 flex min-h-6 shrink-0 items-center justify-center gap-2 text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink"
     >
       <span>{word || "\u00a0"}</span>
       {word && tone === "extra" ? (
@@ -303,7 +342,7 @@ function HintButton({
       onClick={onClick}
       aria-label={label}
       data-ready={ready ? "true" : undefined}
-      className="relative inline-flex overflow-hidden rounded-full bg-surface px-4 py-2 text-sm font-medium text-foreground ring-1 ring-border data-[ready=true]:text-background data-[ready=true]:ring-hint"
+      className="relative inline-flex overflow-hidden rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-foreground ring-1 ring-border data-[ready=true]:text-background data-[ready=true]:ring-hint"
     >
       <span
         aria-hidden

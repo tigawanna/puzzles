@@ -13,6 +13,8 @@ type BoardProps = {
   disabled?: boolean;
   /** When false (shared / preview), letters cannot be clicked or drawn. Default true. */
   interactive?: boolean;
+  /** Extra word paths to draw without locking/hiding letters (dev overlay). */
+  previewWords?: ThemeWord[];
   onCell: (index: number) => void;
   onRelease: () => void;
 };
@@ -39,6 +41,7 @@ export function Board({
   extraPath = [],
   disabled = false,
   interactive = true,
+  previewWords = [],
   onCell,
   onRelease,
 }: BoardProps) {
@@ -63,7 +66,7 @@ export function Board({
     <div
       data-board
       data-disabled={inert ? "true" : undefined}
-      className="relative mx-auto w-full max-w-88 touch-none select-none data-[disabled=true]:pointer-events-none"
+      className="relative mx-auto w-full max-w-[17rem] touch-none select-none sm:max-w-88 data-[disabled=true]:pointer-events-none"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={(event) => {
         if (inert) return;
@@ -83,6 +86,30 @@ export function Board({
         className="pointer-events-none absolute inset-0 h-full w-full"
         aria-hidden
       >
+        {previewWords.map((word) => (
+          <g
+            key={`preview-${word.id}`}
+            data-kind={word.isSpangram ? "spangram" : "theme"}
+            className="fill-strand/70 stroke-strand/70 data-[kind=spangram]:fill-strand-found/70 data-[kind=spangram]:stroke-strand-found/70"
+          >
+            <polyline
+              points={centers(word.path).join(" ")}
+              className="fill-none"
+              strokeWidth={PATH_W}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {word.path.map((index) => (
+              <circle
+                key={index}
+                cx={(index % COLS) + 0.5}
+                cy={Math.floor(index / COLS) + 0.5}
+                r={BLOB_R}
+                className="stroke-none"
+              />
+            ))}
+          </g>
+        ))}
         {found.map((word) => (
           <g
             key={word.id}
@@ -207,9 +234,9 @@ export function Board({
             <span
               key={index}
               data-tone={tone}
-              className="flex items-center justify-center text-[1.35rem] font-semibold tracking-wide text-muted data-[tone=found]:text-faint/45 data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
+              className="flex items-center justify-center text-[1.35rem] font-semibold tracking-wide text-muted data-[tone=found]:text-transparent data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
             >
-              {letters[index]}
+              {locked ? "" : letters[index]}
             </span>
           );
         })}

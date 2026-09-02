@@ -20,7 +20,8 @@ export function applyStep(path: number[], next: number): number[] {
 
 function pathsMatch(a: number[], b: number[]) {
   if (a.length !== b.length) return false;
-  return a.every((index, i) => index === b[i]);
+  if (a.every((index, i) => index === b[i])) return true;
+  return a.every((index, i) => index === b[b.length - 1 - i]);
 }
 
 export function findThemeWord(puzzle: Puzzle, path: number[]): ThemeWord | undefined {
@@ -37,15 +38,12 @@ export function resolvePath(
 
   const played = wordFromPath(puzzle.letters, path);
   const byPath = findThemeWord(puzzle, path);
-  if (byPath) {
-    if (foundIds.has(byPath.id)) return { kind: "already-found", word: byPath };
-    return { kind: "theme", word: byPath };
-  }
-
   const byLetters = puzzle.words.find((word) => word.word === played);
-  if (byLetters) {
-    if (foundIds.has(byLetters.id)) return { kind: "already-found", word: byLetters };
-    return { kind: "miss", played };
+  const matched = byPath ?? byLetters;
+
+  if (matched) {
+    if (foundIds.has(matched.id)) return { kind: "already-found", word: matched };
+    return { kind: "theme", word: matched };
   }
 
   const themeWords = new Set(puzzle.words.map((word) => word.word));

@@ -125,7 +125,6 @@ export function usePuzzleEditorController() {
   const rows = Math.ceil(Math.max(letters.length, COLS) / COLS);
   const parsedWords = useMemo(() => parseWordList(wordListText), [wordListText]);
   const listWords = useMemo(() => wordsFromListText(wordListText), [wordListText]);
-  const placedWordNames = useMemo(() => words.map((w) => w.word), [words]);
   const liveWord =
     currentPath.length > 0 ? wordFromPath(letters, currentPath).replace(/ /g, "·") : "";
   const wordInputs = useMemo(() => {
@@ -289,7 +288,6 @@ export function usePuzzleEditorController() {
     rows,
     parsedWords,
     listWords,
-    placedWordNames,
     liveWord,
     wordInputs,
     wordRowIds,
