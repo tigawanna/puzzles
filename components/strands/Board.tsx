@@ -66,7 +66,7 @@ export function Board({
     <div
       data-board
       data-disabled={inert ? "true" : undefined}
-      className="relative mx-auto w-full max-w-[17rem] touch-none select-none sm:max-w-88 data-[disabled=true]:pointer-events-none"
+      className="relative mx-auto w-full max-w-68 touch-none select-none sm:max-w-88 data-[disabled=true]:pointer-events-none"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={(event) => {
         if (inert) return;

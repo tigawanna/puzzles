@@ -124,7 +124,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
         />
 
-        <div className="relative mx-auto mt-3 w-[86%] max-w-[17rem] min-h-0 flex-1 flex items-start justify-center sm:w-full sm:max-w-80">
+        <div className="relative mx-auto mt-3 w-[86%] max-w-68 min-h-0 flex-1 flex items-start justify-center sm:w-full sm:max-w-80">
           <Board
             letters={puzzle.letters}
             found={found}
