@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Check, CircleHelp, Eye, Lightbulb, RotateCcw, Settings, Sparkles, X } from "lucide-react";
+import { CircleHelp, Eye, RotateCcw, Settings, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -133,7 +133,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
         />
 
-        <div className="relative mx-auto my-auto w-[86%] max-w-[17rem] min-h-0 flex-1 flex items-center justify-center sm:w-full sm:max-w-80">
+        <div className="relative mx-auto mt-3 w-[86%] max-w-[17rem] min-h-0 flex-1 flex items-start justify-center sm:w-full sm:max-w-80">
           <Board
             letters={puzzle.letters}
             found={found}
@@ -295,7 +295,6 @@ function DevShowPathsButton({
 }
 
 function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
-  const Icon = tone === "found" ? Check : tone === "miss" ? X : tone === "hint" ? Lightbulb : null;
   const status =
     tone === "found"
       ? "theme word"
@@ -312,13 +311,12 @@ function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
       data-tone={tone}
       aria-live="polite"
       aria-label={word && status ? `${word}, ${status}` : undefined}
-      className="mt-2 flex min-h-6 shrink-0 items-center justify-center gap-2 text-sm font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink"
+      className="mt-2 flex min-h-9 shrink-0 items-center justify-center gap-2 text-xl font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink"
     >
       <span>{word || "\u00a0"}</span>
       {word && tone === "extra" ? (
         <span className="text-[0.65rem] font-semibold tracking-[0.16em] uppercase">extra</span>
       ) : null}
-      {word && Icon ? <Icon className="size-4 shrink-0 stroke-[2.5]" aria-hidden /> : null}
     </p>
   );
 }

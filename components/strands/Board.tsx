@@ -13,7 +13,7 @@ type BoardProps = {
   disabled?: boolean;
   /** When false (shared / preview), letters cannot be clicked or drawn. Default true. */
   interactive?: boolean;
-  /** Extra word paths to draw without locking/hiding letters (dev overlay). */
+  /** Extra word paths to draw without locking letters (dev overlay). */
   previewWords?: ThemeWord[];
   onCell: (index: number) => void;
   onRelease: () => void;
@@ -234,9 +234,9 @@ export function Board({
             <span
               key={index}
               data-tone={tone}
-              className="flex items-center justify-center text-[1.35rem] font-semibold tracking-wide text-muted data-[tone=found]:text-transparent data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
+              className="flex items-center justify-center text-[1.35rem] font-semibold tracking-wide text-muted data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
             >
-              {locked ? "" : letters[index]}
+              {letters[index]}
             </span>
           );
         })}

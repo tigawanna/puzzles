@@ -8,7 +8,7 @@ Screenshots live in [`docs/ui-feedback-2026-09-15/`](docs/ui-feedback-2026-09-15
 
 ## Gameplay
 
-### 1. Keep found letters visible
+### 1. Keep found letters visible — **done**
 
 **Do not** hide / remove letters after a word is found. After playing the live version, found words stay on the board. Keep those letters visible.
 
@@ -18,7 +18,7 @@ Screenshots live in [`docs/ui-feedback-2026-09-15/`](docs/ui-feedback-2026-09-15
 
 ---
 
-### 2. Center invalid selection; drop the ×
+### 2. Center invalid selection; drop the × — **done**
 
 Rejected selections (e.g. `TURNKEE`) are not centered because of the ×. Remove the × and keep the text centered. Red color already shows it will not be accepted.
 
@@ -28,7 +28,7 @@ Rejected selections (e.g. `TURNKEE`) are not centered because of the ×. Remove 
 
 ---
 
-### 3. Close the gap above the keyboard; enlarge selected text
+### 3. Close the gap above the keyboard; enlarge selected text — **done**
 
 Unnecessary vertical space between the selected/input word and the on-screen keyboard. Use that space and increase the size of the selected word.
 
