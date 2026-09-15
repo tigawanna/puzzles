@@ -1,14 +1,7 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import {
-  BookOpen,
-  ChevronLeft,
-  PaintBucket,
-  RotateCcw,
-  Shuffle,
-  X,
-} from "lucide-react";
+import { BookOpen, ChevronLeft, PaintBucket, RotateCcw, Shuffle, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EditorBoard } from "@/components/strands/EditorBoard";

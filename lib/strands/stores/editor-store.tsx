@@ -303,10 +303,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
           const minCellCount = Math.max(CELL_COUNT, state.letters.length);
 
           // Prefer packing into leftover open cells before a full reshuffle.
-          if (
-            !listed.includes(word) &&
-            word.length <= openCellCount(state.letters, state.words)
-          ) {
+          if (!listed.includes(word) && word.length <= openCellCount(state.letters, state.words)) {
             const baseSeed = Date.now();
             for (let i = 0; i < OPEN_CELL_ATTEMPTS; i += 1) {
               const placed = placeWordOnOpenCells(state.letters, state.words, word, {

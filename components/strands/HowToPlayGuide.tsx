@@ -58,13 +58,13 @@ export function HowToPlayGuide() {
   const step = STEPS[stepIndex] ?? STEPS[0];
   const shownPath = step.grow ? step.path.slice(0, visibleCount) : step.path;
 
-  useEffect(() => {
-    if (!step.grow) {
-      setVisibleCount(step.path.length);
-      return;
-    }
+  function goToStep(index: number) {
+    setStepIndex(index);
     setVisibleCount(1);
-    if (step.path.length <= 1) return;
+  }
+
+  useEffect(() => {
+    if (!step.grow || step.path.length <= 1) return;
     const id = window.setInterval(() => {
       setVisibleCount((count) => {
         if (count >= step.path.length) {
@@ -80,6 +80,7 @@ export function HowToPlayGuide() {
   useEffect(() => {
     const id = window.setInterval(() => {
       setStepIndex((index) => (index + 1) % STEPS.length);
+      setVisibleCount(1);
     }, 2800);
     return () => window.clearInterval(id);
   }, []);
@@ -156,11 +157,13 @@ export function HowToPlayGuide() {
         </div>
 
         {step.tone === "extra" ? (
-            <div className="mx-auto mt-3 flex max-w-46 items-center gap-2">
+          <div className="mx-auto mt-3 flex max-w-46 items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-faint/40">
               <div className="h-full w-[70%] rounded-full bg-hint transition-all duration-500" />
             </div>
-            <span className="text-[0.65rem] font-semibold tracking-wide text-hint uppercase">Hint</span>
+            <span className="text-[0.65rem] font-semibold tracking-wide text-hint uppercase">
+              Hint
+            </span>
           </div>
         ) : (
           <div className="mt-3 h-1.5" aria-hidden />
@@ -172,7 +175,11 @@ export function HowToPlayGuide() {
         <p className="mt-1 text-sm leading-5 text-muted">{step.caption}</p>
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-1.5" role="tablist" aria-label="How to play steps">
+      <div
+        className="mt-4 flex items-center justify-center gap-1.5"
+        role="tablist"
+        aria-label="How to play steps"
+      >
         {STEPS.map((item, index) => (
           <button
             key={item.title}
@@ -182,7 +189,7 @@ export function HowToPlayGuide() {
             aria-label={`Step ${index + 1}: ${item.title}`}
             className="size-2 rounded-full bg-faint/55 transition-colors data-[active=true]:bg-foreground"
             data-active={index === stepIndex ? "true" : undefined}
-            onClick={() => setStepIndex(index)}
+            onClick={() => goToStep(index)}
           />
         ))}
       </div>

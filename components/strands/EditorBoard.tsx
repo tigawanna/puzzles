@@ -124,7 +124,7 @@ export function EditorBoard({
       data-board
       data-compact={compact ? "true" : undefined}
       data-interactive={interactive ? "true" : "false"}
-      className="relative mx-auto w-full max-w-[17rem] touch-none select-none data-[compact=true]:max-w-52 data-[interactive=false]:pointer-events-none sm:max-w-88"
+      className="relative mx-auto w-full max-w-68 touch-none select-none data-[compact=true]:max-w-52 data-[interactive=false]:pointer-events-none sm:max-w-88"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -211,9 +211,7 @@ export function EditorBoard({
           return (
             <span
               key={index}
-              data-tone={
-                isLocked ? "found" : active ? "guess" : selected ? "selected" : "idle"
-              }
+              data-tone={isLocked ? "found" : active ? "guess" : selected ? "selected" : "idle"}
               className={`flex items-center justify-center font-semibold uppercase tracking-wide text-muted data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=selected]:rounded-md data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview ${compact ? "text-base" : "text-[1.35rem]"}`}
               aria-label={`Cell ${index + 1}${letter ? `: ${letter}` : ""}`}
             >
