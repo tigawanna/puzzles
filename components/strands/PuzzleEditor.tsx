@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { EditorBoard } from "@/components/strands/EditorBoard";
+import { HowToCreateGuide } from "@/components/strands/HowToCreateGuide";
 import { PuzzleEditorPublishSheet } from "@/components/strands/PuzzleEditorPublishSheet";
 import { PuzzleEditorWordListDrawer } from "@/components/strands/PuzzleEditorWordListDrawer";
 import { ThemeToggle } from "@/components/strands/ThemeToggle";
@@ -217,12 +218,7 @@ export function PuzzleEditor() {
                 <X className="size-4" />
               </button>
             </div>
-            <ul className="mt-5 space-y-2 text-sm leading-6 text-muted">
-              <li>Type words (4+ letters) and press Enter to place them on the grid.</li>
-              <li>Words rearrange automatically after each submission.</li>
-              <li>Use Fill leftovers to complete empty cells before publishing.</li>
-              <li>Pick a spangram when you publish.</li>
-            </ul>
+            <HowToCreateGuide />
             <div className="mt-6 flex items-center justify-between gap-4 border-t border-border pt-4">
               <div>
                 <p className="text-sm font-semibold text-foreground">Appearance</p>
