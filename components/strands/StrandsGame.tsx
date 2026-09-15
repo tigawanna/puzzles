@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Board } from "@/components/strands/Board";
+import { HowToPlayGuide } from "@/components/strands/HowToPlayGuide";
+import { SettingsPanel } from "@/components/strands/SettingsPanel";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
 import { usePlayerStore } from "@/lib/strands/stores/player-store";
@@ -54,6 +56,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
 
   const flashTimer = useRef<number>(0);
   const [showAllPaths, setShowAllPaths] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const foundSet = useMemo(() => new Set(foundIds), [foundIds]);
   const found = useMemo(
@@ -78,18 +81,6 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
     const delay = extraPath.length > 0 ? 700 : 650;
     flashTimer.current = window.setTimeout(() => clearFlashPaths(), delay);
   }, [missPath, extraPath, clearFlashPaths]);
-
-  const themeWordList = useMemo(() => {
-    const words: string[] = [];
-    for (const word of puzzle.words) {
-      if (!word.isSpangram) words.push(word.word);
-    }
-    return words.join(", ");
-  }, [puzzle.words]);
-  const spangramWord = useMemo(
-    () => puzzle.words.find((word) => word.isSpangram)?.word ?? "—",
-    [puzzle.words],
-  );
 
   return (
     <div className="flex h-dvh flex-col">
@@ -164,13 +155,14 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
       {complete ? null : (
         <footer className="shrink-0 border-t border-border px-4 py-2.5">
           <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2">
-            <Link
-              href="/settings"
+            <button
+              type="button"
               aria-label="Settings"
               className="rounded-full p-2 text-muted hover:text-foreground"
+              onClick={() => setSettingsOpen(true)}
             >
               <Settings className="size-5" />
-            </Link>
+            </button>
 
             <div className="flex min-w-0 items-center gap-2">
               <div
@@ -215,6 +207,23 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
         </footer>
       )}
 
+      <Dialog open={settingsOpen} onClose={setSettingsOpen} className="relative z-50">
+        <div className="fixed inset-0 bg-background/70" aria-hidden />
+        <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
+          <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
+            <DialogTitle className="text-xl font-semibold text-foreground">Settings</DialogTitle>
+            <div className="mt-5">
+              <SettingsPanel />
+            </div>
+            <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+              <ChromeButton onClick={() => setSettingsOpen(false)} emphasis>
+                Close
+              </ChromeButton>
+            </div>
+          </DialogPanel>
+        </div>
+      </Dialog>
+
       <Dialog open={helpOpen} onClose={setHelpOpen} className="relative z-50">
         <div className="fixed inset-0 bg-background/70" aria-hidden />
         <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
@@ -227,16 +236,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
                 Find every theme word, then the spangram that ties them together.
               </p>
             </div>
-            <ul className="mt-5 space-y-2 text-sm leading-6 text-muted">
-              <li>Drag a path of neighboring letters (8 directions).</li>
-              <li>Find every theme word on the board.</li>
-              <li>Extra words charge the hint button.</li>
-              <li>The spangram is the long word that captures the theme.</li>
-              <li>Backtrack by returning to the previous letter.</li>
-            </ul>
-            <p className="mt-4 text-sm text-faint">
-              Theme words: {themeWordList}, and the spangram {spangramWord}.
-            </p>
+            <HowToPlayGuide />
             <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
               <ChromeButton onClick={reset}>
                 <RotateCcw className="size-3.5" />

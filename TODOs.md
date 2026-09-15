@@ -40,7 +40,7 @@ Unnecessary vertical space between the selected/input word and the on-screen key
 
 ## Settings & how to play
 
-### 4. Settings as a modal (do not navigate away)
+### 4. Settings as a modal (do not navigate away) — **done**
 
 Settings currently opens a different page. Going back reloads the puzzle. Open settings as a modal on top of the game, same pattern as how-to-play.
 
@@ -50,7 +50,7 @@ Settings currently opens a different page. Going back reloads the puzzle. Open s
 
 ---
 
-### 5. How to play: show, don’t tell
+### 5. How to play: show, don’t tell — **done**
 
 How-to-play is too much text. Follow show, don’t tell: demonstrate how the game works instead of a long written explanation. Update the how-to-play content/UI accordingly.
 

@@ -2,8 +2,9 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/strands/ThemeToggle";
+import { SettingsPanel } from "@/components/strands/SettingsPanel";
 
+/** Standalone route for deep links; in-game settings opens a modal instead. */
 export function SettingsPage() {
   return (
     <div className="flex min-h-full flex-col">
@@ -19,15 +20,7 @@ export function SettingsPage() {
       </header>
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-10">
-        <ul className="overflow-hidden rounded-2xl bg-surface ring-1 ring-border">
-          <li className="flex items-center justify-between gap-4 px-4 py-4">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">Appearance</p>
-              <p className="mt-0.5 text-xs leading-5 text-muted">Switch between light and dark mode.</p>
-            </div>
-            <ThemeToggle iconOnly />
-          </li>
-        </ul>
+        <SettingsPanel />
       </main>
     </div>
   );
