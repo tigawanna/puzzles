@@ -7,6 +7,7 @@ import {
   draftPuzzle,
   fillEmptyCells,
   parseWordList,
+  placeWordOnOpenCells,
   wordId,
 } from "@/lib/strands/author";
 import { wordFromPath } from "@/lib/strands/grid";
@@ -17,6 +18,9 @@ import { defaultEditorDraft, type EditorDraftFields } from "@/lib/strands/stores
 import { createContextStore } from "@/lib/strands/stores/create-context-store";
 import { CELL_COUNT, type Puzzle, type ThemeWord } from "@/lib/strands/types";
 import { applyStep, canStep } from "@/lib/strands/validate";
+
+const ARRANGE_ATTEMPTS = 24;
+const OPEN_CELL_ATTEMPTS = 48;
 
 /** Admin editor Zustand store — draft fields persist in localStorage; save/publish go through server actions. */
 
@@ -47,7 +51,7 @@ function tryArrangeWords(
     minCellCount: number;
   },
 ) {
-  const attempts = options.shuffle ? 3 : 1;
+  const attempts = options.shuffle ? ARRANGE_ATTEMPTS : 1;
   const baseSeed = Date.now();
   for (let i = 0; i < attempts; i += 1) {
     const next = autoArrangeWords(parsedWords, {
@@ -60,6 +64,11 @@ function tryArrangeWords(
     if (next.failed.length === 0) return next;
   }
   return null;
+}
+
+function openCellCount(letters: string, words: ThemeWord[]) {
+  const locked = words.reduce((sum, word) => sum + word.path.length, 0);
+  return Math.max(0, letters.length - locked);
 }
 
 export type EditorState = EditorDraftFields &
@@ -279,11 +288,53 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             return false;
           }
           const listed = parseWordList(state.wordListText);
+          const letterTotal = listed.reduce((sum, item) => sum + item.length, 0);
+          const capacity = CELL_COUNT - letterTotal;
+          if (word.length > capacity) {
+            notify(
+              "miss",
+              capacity <= 0
+                ? "Board is full"
+                : `Only ${capacity} character${capacity === 1 ? "" : "s"} left on the board`,
+            );
+            return false;
+          }
           const nextList = listed.includes(word) ? listed : [...listed, word];
+          const minCellCount = Math.max(CELL_COUNT, state.letters.length);
+
+          // Prefer packing into leftover open cells before a full reshuffle.
+          if (
+            !listed.includes(word) &&
+            word.length <= openCellCount(state.letters, state.words)
+          ) {
+            const baseSeed = Date.now();
+            for (let i = 0; i < OPEN_CELL_ATTEMPTS; i += 1) {
+              const placed = placeWordOnOpenCells(state.letters, state.words, word, {
+                seed: baseSeed + i * 7919,
+                isSpangram: false,
+              });
+              if (!placed) continue;
+              set({
+                letters: placed.letters,
+                words: [...state.words, placed.word],
+                wordListText: nextList.join("\n"),
+                suggestedWordLength:
+                  openCellCount(placed.letters, [...state.words, placed.word]) >= 4
+                    ? openCellCount(placed.letters, [...state.words, placed.word])
+                    : null,
+                currentPath: [],
+                selectedIndex: null,
+                pendingWord: "",
+                nextIsSpangram: false,
+              });
+              return true;
+            }
+          }
+
           const arrangement = tryArrangeWords(nextList, {
             shuffle: true,
             spangram: state.selectedSpangram,
-            minCellCount: Math.max(CELL_COUNT, state.letters.length),
+            minCellCount,
           });
           if (!arrangement) {
             notify("miss", "Couldn't fit that word on the grid");

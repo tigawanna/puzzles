@@ -62,7 +62,7 @@ How-to-play is too much text. Follow show, don’t tell: demonstrate how the gam
 
 ## Custom creator
 
-### 6. Increase Create Custom edge spacing
+### 6. Increase Create Custom edge spacing — **done**
 
 The outer edge on Create Custom feels tight / weird. Increase spacing.
 
@@ -72,7 +72,7 @@ The outer edge on Create Custom feels tight / weird. Increase spacing.
 
 ---
 
-### 7. Match creator grid to in-game grid
+### 7. Match creator grid to in-game grid — **done**
 
 Creator grid UI does not match the play grid. Boxes may still be needed for tapping/entering, but idle/empty state should be more simplistic and closer to the actual game.
 
@@ -82,7 +82,7 @@ Creator grid UI does not match the play grid. Boxes may still be needed for tapp
 
 ---
 
-### 8. Space should commit a new word (like comma)
+### 8. Space should commit a new word (like comma) — **done**
 
 Do not treat space as a character in a word. Space should become a new word, same as comma.
 
@@ -92,7 +92,7 @@ Do not treat space as a character in a word. Space should become a new word, sam
 
 ---
 
-### 9. Reject special characters
+### 9. Reject special characters — **done**
 
 Do not accept special characters in word input. Catch this in testing, not only after review.
 
@@ -102,7 +102,7 @@ Do not accept special characters in word input. Catch this in testing, not only 
 
 ---
 
-### 10. Rearrange the grid so fitting words actually fit
+### 10. Rearrange the grid so fitting words actually fit — **done**
 
 Words that can technically fill leftover cells should fit. Rearrange the grid to use remaining spaces instead of rejecting a word that can be placed.
 
@@ -116,7 +116,7 @@ Words that can technically fill leftover cells should fit. Rearrange the grid to
 
 ~~The “one more character allowed” (or similar) input helper is wrong — it still shows when the remaining cells should already accommodate the word.~~
 
-The placement engine already shuffles the board up to 3 times before throwing an error. Do not change this helper based on the review clip.
+The placement engine already reshuffles the board before throwing an error. Do not change this helper based on the review clip.
 
 **Transcript:** 3:12–3:22 (ignored)
 
@@ -124,7 +124,7 @@ The placement engine already shuffles the board up to 3 times before throwing an
 
 ---
 
-### 12. Stop accepting extra letters after leftover is filled
+### 12. Stop accepting extra letters after leftover is filled — **done**
 
 After leftover cells are filled, the user can still keep adding letters. Input should stop. Related to the incorrect remaining-character message.
 
@@ -134,7 +134,7 @@ After leftover cells are filled, the user can still keep adding letters. Input s
 
 ---
 
-### 13. Example should open in a modal
+### 13. Example should open in a modal — **done**
 
 Tapping Example replaces the current creator work and there is no way to go back. Open Example in a modal so the user’s in-progress puzzle is preserved.
 
@@ -144,7 +144,7 @@ Tapping Example replaces the current creator work and there is no way to go back
 
 ---
 
-### 14. Remove creator question-mark / help
+### 14. Remove creator question-mark / help — **done**
 
 The question mark (creator help) is not needed. Prefer a self-explanatory UI. Do not keep a help control that users have to discover.
 
@@ -156,7 +156,7 @@ The question mark (creator help) is not needed. Prefer a self-explanatory UI. Do
 
 ## Out of scope / already fine (from review)
 
-- **#11** “one more character allowed” helper — engine already shuffles the board 3 times before erroring.
+- **#11** “one more character allowed” helper — engine already reshuffles before erroring.
 - Settings content itself is fine; only the presentation (page vs modal) needs to change.
 - Theme field is okay.
 - Fill leftover / start over / leftover flows after the letter-limit bugs are “nice and big” once working.
@@ -166,7 +166,7 @@ The question mark (creator help) is not needed. Prefer a self-explanatory UI. Do
 
 ## Suggested implementation order
 
-1. Gameplay: keep letters, center reject text, selected-word layout.
-2. Settings modal + how-to-play visual rewrite.
-3. Creator polish: spacing, grid look, remove help, example modal.
-4. Creator input: space/comma, special chars, stop overflow, rearrange-to-fit. (Skip remaining-letter counter — #11 out of scope.)
+1. Gameplay: keep letters, center reject text, selected-word layout. — **done**
+2. Settings modal + how-to-play visual rewrite. — **done**
+3. Creator polish: spacing, grid look, remove help, example modal. — **done**
+4. Creator input: space/comma, special chars, stop overflow, rearrange-to-fit. — **done** (Skip remaining-letter counter — #11 out of scope.)

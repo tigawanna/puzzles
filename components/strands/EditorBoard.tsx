@@ -124,7 +124,7 @@ export function EditorBoard({
       data-board
       data-compact={compact ? "true" : undefined}
       data-interactive={interactive ? "true" : "false"}
-      className="relative mx-auto w-[58%] max-w-52 touch-none select-none rounded-2xl bg-surface ring-1 ring-inset ring-border data-[compact=true]:max-w-48 data-[interactive=false]:pointer-events-none"
+      className="relative mx-auto w-full max-w-[17rem] touch-none select-none data-[compact=true]:max-w-52 data-[interactive=false]:pointer-events-none sm:max-w-88"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -208,26 +208,17 @@ export function EditorBoard({
           const isLocked = locked.has(index);
           const active = currentSet.has(index);
           const selected = selectedIndex === index;
-          const isGap = showGaps && !isLocked && !active;
           return (
-            <div
+            <span
               key={index}
               data-tone={
-                isLocked
-                  ? "found"
-                  : active
-                    ? "guess"
-                    : selected
-                      ? "selected"
-                      : isGap
-                        ? "gap"
-                        : "idle"
+                isLocked ? "found" : active ? "guess" : selected ? "selected" : "idle"
               }
-              className={`m-0.75 flex size-[calc(100%-6px)] items-center justify-center rounded-md bg-background font-semibold uppercase tracking-wide text-muted ring-1 ring-inset ring-border data-[tone=found]:bg-strand/40 data-[tone=found]:text-faint data-[tone=found]:ring-strand data-[tone=guess]:bg-strand-active/50 data-[tone=guess]:text-foreground data-[tone=guess]:ring-preview data-[tone=gap]:ring-faint/80 data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview ${compact ? "text-base" : "text-[1.35rem]"}`}
+              className={`flex items-center justify-center font-semibold uppercase tracking-wide text-muted data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=selected]:rounded-md data-[tone=selected]:text-foreground data-[tone=selected]:ring-2 data-[tone=selected]:ring-preview ${compact ? "text-base" : "text-[1.35rem]"}`}
               aria-label={`Cell ${index + 1}${letter ? `: ${letter}` : ""}`}
             >
               {letter}
-            </div>
+            </span>
           );
         })}
       </div>
