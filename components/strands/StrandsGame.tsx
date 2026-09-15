@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { CircleHelp, Eye, RotateCcw, Settings, Sparkles } from "lucide-react";
+import { CircleHelp, Eye, RotateCcw, Settings, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -211,14 +211,19 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
         <div className="fixed inset-0 bg-background/70" aria-hidden />
         <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
           <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
-            <DialogTitle className="text-xl font-semibold text-foreground">Settings</DialogTitle>
+            <div className="flex items-start justify-between gap-3">
+              <DialogTitle className="text-xl font-semibold text-foreground">Settings</DialogTitle>
+              <button
+                type="button"
+                aria-label="Close"
+                className="shrink-0 rounded-full p-1.5 text-muted hover:bg-background hover:text-foreground"
+                onClick={() => setSettingsOpen(false)}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
             <div className="mt-5">
               <SettingsPanel />
-            </div>
-            <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-              <ChromeButton onClick={() => setSettingsOpen(false)} emphasis>
-                Close
-              </ChromeButton>
             </div>
           </DialogPanel>
         </div>
@@ -228,13 +233,23 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
         <div className="fixed inset-0 bg-background/70" aria-hidden />
         <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
           <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
-            <div>
-              <DialogTitle className="text-xl font-semibold text-foreground">
-                How to play
-              </DialogTitle>
-              <p className="mt-1 text-sm text-muted">
-                Find every theme word, then the spangram that ties them together.
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <DialogTitle className="text-xl font-semibold text-foreground">
+                  How to play
+                </DialogTitle>
+                <p className="mt-1 text-sm text-muted">
+                  Find every theme word, then the spangram that ties them together.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                className="shrink-0 rounded-full p-1.5 text-muted hover:bg-background hover:text-foreground"
+                onClick={() => setHelpOpen(false)}
+              >
+                <X className="size-4" />
+              </button>
             </div>
             <HowToPlayGuide />
             <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
@@ -245,9 +260,6 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
               <ChromeButton onClick={() => reveal(puzzle)}>
                 <Sparkles className="size-3.5" />
                 Reveal
-              </ChromeButton>
-              <ChromeButton onClick={() => setHelpOpen(false)} emphasis>
-                Close
               </ChromeButton>
             </div>
           </DialogPanel>

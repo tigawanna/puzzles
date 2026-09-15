@@ -1,7 +1,15 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { BookOpen, CircleHelp, PaintBucket, RotateCcw, Shuffle, X } from "lucide-react";
+import {
+  BookOpen,
+  ChevronLeft,
+  CircleHelp,
+  PaintBucket,
+  RotateCcw,
+  Shuffle,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EditorBoard } from "@/components/strands/EditorBoard";
@@ -68,32 +76,27 @@ export function PuzzleEditor() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="relative flex shrink-0 items-center px-4 py-3">
-        <Link href="/" className="text-sm font-medium text-muted hover:text-foreground">
-          Back to Game
+        <Link
+          href="/"
+          aria-label="Back to Game"
+          className="rounded-full p-1.5 text-muted hover:bg-surface hover:text-foreground sm:rounded-none sm:p-0 sm:hover:bg-transparent"
+        >
+          <ChevronLeft className="size-5 sm:hidden" />
+          <span className="hidden text-sm font-medium sm:inline">Back to Game</span>
         </Link>
         <span className="pointer-events-none absolute inset-x-0 text-center text-sm font-semibold text-foreground">
           Custom Creator
         </span>
-        <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Help and appearance"
-            className="rounded-full p-2 text-muted hover:text-foreground"
-            onClick={() => setHelpOpen(true)}
-          >
-            <CircleHelp className="size-5" />
-          </button>
-          <button
-            type="button"
-            className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-on-accent"
-            onClick={() => setPublishOpen(true)}
-          >
-            Publish
-          </button>
-        </div>
+        <button
+          type="button"
+          className="ml-auto shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-on-accent"
+          onClick={() => setPublishOpen(true)}
+        >
+          Publish
+        </button>
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-col gap-3 px-4 pb-8">
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 px-4 pb-8">
         <input
           value={theme}
           onChange={(event) => setTheme(event.target.value)}
@@ -149,6 +152,19 @@ export function PuzzleEditor() {
           </button>
         </div>
       </main>
+
+      <footer className="shrink-0 border-t border-border px-4 py-2.5">
+        <div className="mx-auto flex w-full max-w-lg items-center justify-end">
+          <button
+            type="button"
+            aria-label="Help and appearance"
+            className="rounded-full p-2 text-muted hover:text-foreground"
+            onClick={() => setHelpOpen(true)}
+          >
+            <CircleHelp className="size-5" />
+          </button>
+        </div>
+      </footer>
 
       <PuzzleEditorWordListDrawer
         open={listDrawerOpen}
