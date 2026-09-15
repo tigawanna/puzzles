@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-full items-center justify-center text-sm text-muted">
+        <div className="flex min-h-dvh items-center justify-center text-sm text-muted">
           Loading puzzle…
         </div>
       }
