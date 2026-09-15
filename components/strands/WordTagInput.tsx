@@ -5,7 +5,6 @@ import { X } from "lucide-react";
 
 type WordTagInputProps = {
   words: string[];
-  maxWords?: number;
   /** Max letters for the next word (remaining board capacity). */
   maxLetters?: number;
   hint?: string | null;
@@ -19,7 +18,6 @@ function cleanWord(value: string) {
 
 export function WordTagInput({
   words,
-  maxWords = 7,
   maxLetters = Number.POSITIVE_INFINITY,
   hint,
   onAddWord,
@@ -29,9 +27,7 @@ export function WordTagInput({
   const [inputValue, setInputValue] = useState("");
   const [focused, setFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const atMaxWords = words.length >= maxWords;
-  const atMaxLetters = maxLetters < 4;
-  const atMax = atMaxWords || atMaxLetters;
+  const atMax = maxLetters < 4;
   const letterCap = Number.isFinite(maxLetters) ? Math.max(0, Math.floor(maxLetters)) : undefined;
 
   function commitInput() {
@@ -86,7 +82,6 @@ export function WordTagInput({
     let capacity = letterCap ?? Number.POSITIVE_INFINITY;
     let added = false;
     for (const word of parts) {
-      if (known.size >= maxWords) break;
       if (word.length > capacity) continue;
       if (!known.has(word) && onAddWord(word)) {
         known.add(word);

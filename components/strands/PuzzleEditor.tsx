@@ -18,7 +18,7 @@ import { ThemeToggle } from "@/components/strands/ThemeToggle";
 import { WordTagInput } from "@/components/strands/WordTagInput";
 import { usePuzzleEditorController } from "@/components/strands/usePuzzleEditorController";
 import { shoreThings } from "@/lib/strands/puzzles/shore-things";
-import { CELL_COUNT, COLS } from "@/lib/strands/types";
+import { CELL_COUNT } from "@/lib/strands/types";
 
 const toolButtonClass =
   "inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-2 text-sm text-muted ring-1 ring-inset ring-border hover:text-foreground";
@@ -66,12 +66,10 @@ export function PuzzleEditor() {
     addWordInput,
   } = editor;
 
-  const remainder = letterTotal % COLS;
-  const more = remainder === 0 ? 0 : COLS - remainder;
   const remainingCapacity = Math.max(0, CELL_COUNT - letterTotal);
-  const gapHint =
-    parsedWords.length > 0 && more > 0
-      ? `${more} more character${more === 1 ? "" : "s"} allowed`
+  const capacityHint =
+    parsedWords.length > 0 && remainingCapacity >= 4
+      ? `${remainingCapacity} character${remainingCapacity === 1 ? "" : "s"} left on the board`
       : null;
 
   return (
@@ -108,7 +106,7 @@ export function PuzzleEditor() {
 
         <WordTagInput
           words={listWords}
-          hint={gapHint}
+          hint={capacityHint}
           maxLetters={remainingCapacity}
           onAddWord={addWordToList}
           onRemoveWord={removeWordFromList}
@@ -190,6 +188,7 @@ export function PuzzleEditor() {
           void publish();
         }}
         onSelectSpangram={setSelectedSpangram}
+        onFillLeftovers={fillRemaining}
       />
 
       <Dialog open={exampleOpen} onClose={setExampleOpen} className="relative z-50">

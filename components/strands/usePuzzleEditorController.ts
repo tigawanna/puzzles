@@ -7,9 +7,10 @@ import { wordFromPath } from "@/lib/strands/grid";
 import { publishPuzzleAction, saveDraftAction } from "@/lib/strands/actions/games";
 import { notify } from "@/lib/strands/notify";
 import { useEditorStore } from "@/lib/strands/stores/editor-store";
-import { COLS } from "@/lib/strands/types";
+import { CELL_COUNT, COLS } from "@/lib/strands/types";
 
-const MAX_WORDS = 7;
+/** Hard ceiling from board size (min word length 4). Fit/capacity still decide adds. */
+const MAX_WORDS = Math.floor(CELL_COUNT / 4);
 
 function formatPuzzleDate(date = new Date()) {
   return date.toLocaleDateString("en-US", {
@@ -103,9 +104,7 @@ export function usePuzzleEditorController() {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [listDrawerOpen, setListDrawerOpen] = useState(false);
-  const [wordRowIds, setWordRowIds] = useState(() =>
-    Array.from({ length: MAX_WORDS }, createRowId),
-  );
+  const [wordRowIds, setWordRowIds] = useState(() => [createRowId()]);
 
   const locked = useMemo(() => new Set(words.flatMap((word) => word.path)), [words]);
   const draft = useMemo(
@@ -129,7 +128,7 @@ export function usePuzzleEditorController() {
     currentPath.length > 0 ? wordFromPath(letters, currentPath).replace(/ /g, "·") : "";
   const wordInputs = useMemo(() => {
     const lines = wordListText ? wordListText.split("\n") : [];
-    while (lines.length < MAX_WORDS) lines.push("");
+    if (lines.length === 0) return [""];
     return lines;
   }, [wordListText]);
 
@@ -227,7 +226,6 @@ export function usePuzzleEditorController() {
     if (cleaned.length < 4) return false;
     const existing = wordsFromListText(wordListText);
     if (existing.includes(cleaned)) return false;
-    if (existing.length >= MAX_WORDS) return false;
     return placeWordRandomly(cleaned);
   }
 
@@ -239,10 +237,9 @@ export function usePuzzleEditorController() {
   }
 
   function updateWordInput(index: number, value: string) {
-    const lines = wordListText ? wordListText.split("\n") : [];
-    while (lines.length < MAX_WORDS) lines.push("");
+    const lines = wordListText ? wordListText.split("\n") : [""];
+    while (lines.length <= index) lines.push("");
     lines[index] = value.toUpperCase().replace(/[^A-Z]/g, "");
-    while (lines.length > MAX_WORDS && !lines.at(-1)?.trim()) lines.pop();
     setWordListText(lines.join("\n"));
   }
 

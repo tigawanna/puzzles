@@ -1,7 +1,9 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { X } from "lucide-react";
+import { PaintBucket, X } from "lucide-react";
+
+const EMPTY_CELLS_ISSUE = "Every cell needs a letter before publishing";
 
 type PuzzleEditorPublishSheetProps = {
   open: boolean;
@@ -14,6 +16,7 @@ type PuzzleEditorPublishSheetProps = {
   onSaveDraft: () => void;
   onPublish: () => void;
   onSelectSpangram: (word: string) => void;
+  onFillLeftovers: () => void;
 };
 
 export function PuzzleEditorPublishSheet({
@@ -27,9 +30,11 @@ export function PuzzleEditorPublishSheet({
   onSaveDraft,
   onPublish,
   onSelectSpangram,
+  onFillLeftovers,
 }: PuzzleEditorPublishSheetProps) {
   const hasWords = parsedWords.length > 0;
   const ready = hasWords && issues.length === 0;
+  const needsFill = issues.includes(EMPTY_CELLS_ISSUE);
 
   return (
     <Dialog open={open} onClose={onClose} className="relative z-50">
@@ -80,11 +85,23 @@ export function PuzzleEditorPublishSheet({
               </div>
 
               {issues.length > 0 ? (
-                <ul className="mt-4 space-y-1 text-xs text-miss">
-                  {issues.map((issue) => (
-                    <li key={issue}>{issue}</li>
-                  ))}
-                </ul>
+                <div className="mt-4 space-y-3">
+                  <ul className="space-y-1 text-xs text-miss">
+                    {issues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                  {needsFill ? (
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm text-foreground ring-1 ring-border hover:ring-preview"
+                      onClick={onFillLeftovers}
+                    >
+                      <PaintBucket className="size-4" />
+                      Fill leftovers
+                    </button>
+                  ) : null}
+                </div>
               ) : (
                 <p className="mt-4 text-xs text-strand-found">Ready to publish</p>
               )}
