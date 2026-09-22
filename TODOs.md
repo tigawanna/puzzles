@@ -70,7 +70,7 @@ The last step draws a nonsense string (`PCOGDR`) around the sample board. Show a
 
 Hands-on. Do this after the other items, with the board in front of us.
 
-### 9. Spangram must span the board
+### 9. Spangram must span the board — **done**
 
 On publish, one word is the spangram, and the arranger has to place it so the path runs from one edge of the grid to the opposite edge. A long word that sits in the middle does not count. Update the placement formula so every generated board satisfies that rule.
 

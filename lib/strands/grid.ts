@@ -82,6 +82,48 @@ export function assertCompleteCoverage(paths: number[][]) {
   if (issues[0]) throw new Error(issues[0]);
 }
 
+/** How far a path stretches toward the opposite edge, on its stronger axis (0–1). */
+export function spanReach(path: number[], cellCount: number) {
+  if (path.length === 0) return 0;
+  const rows = rowCountForCellCount(cellCount);
+  let minCol = COLS;
+  let maxCol = 0;
+  let minRow = rows;
+  let maxRow = 0;
+  for (const index of path) {
+    const col = colOf(index);
+    const row = rowOf(index);
+    if (col < minCol) minCol = col;
+    if (col > maxCol) maxCol = col;
+    if (row < minRow) minRow = row;
+    if (row > maxRow) maxRow = row;
+  }
+  const horizontal = COLS <= 1 ? 1 : (maxCol - minCol) / (COLS - 1);
+  const vertical = rows <= 1 ? 0 : (maxRow - minRow) / (rows - 1);
+  return Math.max(horizontal, vertical);
+}
+
+/** True when the path touches both left and right, or both top and bottom. */
+export function pathSpansOppositeEdges(path: number[], cellCount: number) {
+  if (path.length === 0) return false;
+  const rows = rowCountForCellCount(cellCount);
+  let minCol = COLS;
+  let maxCol = 0;
+  let minRow = rows;
+  let maxRow = 0;
+  for (const index of path) {
+    const col = colOf(index);
+    const row = rowOf(index);
+    if (col < minCol) minCol = col;
+    if (col > maxCol) maxCol = col;
+    if (row < minRow) minRow = row;
+    if (row > maxRow) maxRow = row;
+  }
+  const horizontal = minCol === 0 && maxCol === COLS - 1;
+  const vertical = rows > 1 && minRow === 0 && maxRow === rows - 1;
+  return horizontal || vertical;
+}
+
 export function neighborIndexes(index: number, cellCount: number) {
   const row = rowOf(index);
   const col = colOf(index);

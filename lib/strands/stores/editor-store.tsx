@@ -11,7 +11,7 @@ import {
   placeWordOnOpenCells,
   wordId,
 } from "@/lib/strands/author";
-import { wordFromPath } from "@/lib/strands/grid";
+import { pathSpansOppositeEdges, wordFromPath } from "@/lib/strands/grid";
 import { haptic } from "@/lib/strands/haptics";
 import { notify } from "@/lib/strands/notify";
 import { shoreThings } from "@/lib/strands/puzzles/shore-things";
@@ -135,14 +135,64 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             };
           }),
         setWordListText: (wordListText) => set({ wordListText }),
-        setSelectedSpangram: (selectedSpangram) =>
-          set((state) => ({
-            selectedSpangram,
-            words: state.words.map((word) => ({
-              ...word,
-              isSpangram: selectedSpangram ? word.word === selectedSpangram : word.isSpangram,
-            })),
-          })),
+        setSelectedSpangram: (selectedSpangram) => {
+          const state = get();
+          const word = selectedSpangram?.toUpperCase().replace(/[^A-Z]/g, "") || null;
+          if (!word) {
+            set({
+              selectedSpangram: null,
+              words: state.words.map((item) => ({ ...item, isSpangram: false })),
+            });
+            return;
+          }
+
+          const onBoard = state.words.find((item) => item.word === word);
+          if (onBoard && pathSpansOppositeEdges(onBoard.path, state.letters.length)) {
+            set({
+              selectedSpangram: word,
+              words: state.words.map((item) => ({ ...item, isSpangram: item.word === word })),
+            });
+            return;
+          }
+
+          const parsed = parseWordList(state.wordListText);
+          if (!parsed.includes(word)) {
+            set({
+              selectedSpangram: word,
+              words: state.words.map((item) => ({ ...item, isSpangram: item.word === word })),
+            });
+            return;
+          }
+
+          const arrangement = tryArrangeWords(parsed, {
+            shuffle: true,
+            spangram: word,
+            minCellCount: Math.max(CELL_COUNT, state.letters.length),
+          });
+          if (!arrangement) {
+            set({
+              selectedSpangram: word,
+              words: state.words.map((item) => ({ ...item, isSpangram: item.word === word })),
+            });
+            notify("miss", "Couldn't place that spangram across the board");
+            return;
+          }
+
+          const span = arrangement.words.find((item) => item.isSpangram);
+          if (span && !pathSpansOppositeEdges(span.path, arrangement.letters.length)) {
+            notify("miss", "That word is too short to reach both sides");
+          }
+          set({
+            letters: arrangement.letters,
+            words: arrangement.words,
+            selectedSpangram: span?.word ?? word,
+            suggestedWordLength: arrangement.suggestedWordLength,
+            currentPath: [],
+            selectedIndex: null,
+            pendingWord: "",
+            nextIsSpangram: false,
+          });
+        },
         setSelectedIndex: (selectedIndex) => set({ selectedIndex }),
         toggleShowGaps: () => set((state) => ({ showGaps: !state.showGaps })),
         setPendingWord: (pendingWord) => set({ pendingWord: pendingWord.toUpperCase() }),
@@ -302,9 +352,15 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
           }
           const nextList = listed.includes(word) ? listed : [...listed, word];
           const minCellCount = Math.max(CELL_COUNT, state.letters.length);
+          const prospectiveSpangram = defaultSpangramWord(nextList, state.selectedSpangram);
 
           // Prefer packing into leftover open cells before a full reshuffle.
-          if (!listed.includes(word) && word.length <= openCellCount(state.letters, state.words)) {
+          // A new spangram has to be placed across the board first, with the other words around it.
+          if (
+            prospectiveSpangram !== word &&
+            !listed.includes(word) &&
+            word.length <= openCellCount(state.letters, state.words)
+          ) {
             const baseSeed = Date.now();
             for (let i = 0; i < OPEN_CELL_ATTEMPTS; i += 1) {
               const placed = placeWordOnOpenCells(state.letters, state.words, word, {
@@ -352,8 +408,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             letters: arrangement.letters,
             words: arrangement.words,
             wordListText: nextList.join("\n"),
-            selectedSpangram:
-              arrangement.words.find((item) => item.isSpangram)?.word ?? spangram,
+            selectedSpangram: arrangement.words.find((item) => item.isSpangram)?.word ?? spangram,
             suggestedWordLength: arrangement.suggestedWordLength,
             currentPath: [],
             selectedIndex: null,
