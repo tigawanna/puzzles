@@ -5,6 +5,7 @@ import { BookOpen, ChevronLeft, PaintBucket, RotateCcw, Shuffle, X } from "lucid
 import Link from "next/link";
 import { useState } from "react";
 import { EditorBoard } from "@/components/strands/EditorBoard";
+import { ThemeToggle } from "@/components/strands/ThemeToggle";
 import { PuzzleEditorPublishSheet } from "@/components/strands/PuzzleEditorPublishSheet";
 import { PuzzleEditorWordListDrawer } from "@/components/strands/PuzzleEditorWordListDrawer";
 import { WordTagInput } from "@/components/strands/WordTagInput";
@@ -66,7 +67,7 @@ export function PuzzleEditor() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="relative flex shrink-0 items-center px-5 py-4 sm:px-8">
+      <header className="relative flex shrink-0 items-center px-4 py-4 sm:px-6">
         <Link
           href="/"
           aria-label="Back to Game"
@@ -87,7 +88,7 @@ export function PuzzleEditor() {
         </button>
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 px-5 pb-10 sm:px-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 pb-10 sm:px-6">
         <input
           value={theme}
           onChange={(event) => setTheme(event.target.value)}
@@ -112,7 +113,6 @@ export function PuzzleEditor() {
           currentPath={currentPath}
           selectedIndex={selectedIndex}
           showGaps={showGaps}
-          compact
           interactive={false}
           onSelectCell={setSelectedIndex}
           onCellLetter={(index, letter) => setCellLetter(index, letter, locked)}
@@ -144,6 +144,7 @@ export function PuzzleEditor() {
             <RotateCcw className="size-4" />
             Start over
           </button>
+          <ThemeToggle iconOnly />
         </div>
       </main>
 
