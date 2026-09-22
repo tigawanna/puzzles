@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const COLS = 4;
-const LETTERS = "PEARCATDOGXX";
-const THEME_PATH = [0, 1, 2, 3]; // PEAR
-const EXTRA_PATH = [4, 5, 6]; // CAT
-const SPANGRAM_PATH = [0, 4, 8, 9, 10, 11, 7, 3]; // illustrative long path
+// S H O E
+// P E A C
+// · R T A
+const LETTERS = "SHOEPEACXRTA";
+const THEME_PATH = [4, 5, 6, 9]; // PEAR — stays off the opposite edge
+const EXTRA_PATH = [7, 11, 10]; // CAT
+const SPANGRAM_PATH = [0, 1, 2, 3]; // SHOE — left edge to right edge
 
 type Step = {
   title: string;
@@ -38,9 +41,10 @@ const STEPS: Step[] = [
   },
   {
     title: "Find the spangram",
-    caption: "The long word that ties the theme together wraps the board.",
+    caption: "It touches two opposite sides of the board.",
     path: SPANGRAM_PATH,
     tone: "spangram",
+    grow: true,
   },
 ];
 
@@ -52,15 +56,38 @@ function centers(path: number[]) {
   });
 }
 
+const SWIPE_PX = 40;
+
 export function HowToPlayGuide() {
   const [stepIndex, setStepIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(1);
+  const [moves, setMoves] = useState(0);
+  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swipeAt = useRef(0);
   const step = STEPS[stepIndex] ?? STEPS[0];
   const shownPath = step.grow ? step.path.slice(0, visibleCount) : step.path;
 
   function goToStep(index: number) {
-    setStepIndex(index);
+    const count = STEPS.length;
+    setStepIndex(((index % count) + count) % count);
     setVisibleCount(1);
+    setMoves((move) => move + 1);
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    const start = pointer.current;
+    pointer.current = null;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+    swipeAt.current = performance.now();
+    goToStep(stepIndex + (dx < 0 ? 1 : -1));
   }
 
   useEffect(() => {
@@ -83,7 +110,7 @@ export function HowToPlayGuide() {
       setVisibleCount(1);
     }, 2800);
     return () => window.clearInterval(id);
-  }, []);
+  }, [moves]);
 
   const rows = Math.ceil(LETTERS.length / COLS);
   const word = shownPath
@@ -92,7 +119,14 @@ export function HowToPlayGuide() {
     .join("");
 
   return (
-    <div className="mt-5">
+    <div
+      className="mt-5 touch-pan-y"
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        pointer.current = null;
+      }}
+    >
       <div className="rounded-2xl bg-background/60 px-4 pt-4 pb-3 ring-1 ring-border">
         <p
           data-tone={step.tone}
@@ -189,7 +223,10 @@ export function HowToPlayGuide() {
             aria-label={`Step ${index + 1}: ${item.title}`}
             className="size-2 rounded-full bg-faint/55 transition-colors data-[active=true]:bg-foreground"
             data-active={index === stepIndex ? "true" : undefined}
-            onClick={() => goToStep(index)}
+            onClick={() => {
+              if (performance.now() - swipeAt.current < 400) return;
+              goToStep(index);
+            }}
           />
         ))}
       </div>

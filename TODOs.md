@@ -52,13 +52,13 @@ Reveal does not belong on the how-to-play dialog. Pressing it currently reveals 
 
 ## How to play
 
-### 7. Swipe between steps
+### 7. Swipe between steps — **done**
 
 The step dots are not swipeable. Swiping the guide should move between steps, same as tapping a dot.
 
 **Transcript:** 3:39–3:50
 
-### 8. Spangram step must be a real spanning word
+### 8. Spangram step must be a real spanning word — **done**
 
 The last step draws a nonsense string (`PCOGDR`) around the sample board. Show a real word whose path actually spans opposite edges, and keep the caption aligned with that rule.
 
@@ -77,6 +77,15 @@ On publish, one word is the spangram, and the arranger has to place it so the pa
 **Transcript:** 0:06–0:32
 
 ---
+
+## Extras — later
+
+Not part of the client pass. See [EXTRAS.md](./EXTRAS.md).
+
+- Wrong word shakes on the x-axis, then the word line becomes the reason (not a word, too short, already found, already counted).
+- Hint letters pop off the grid and drop one by one into the word line.
+- A correct strand draws in and pops along the path.
+- Those motions replace the play-screen toasts.
 
 ## Left as-is
 
