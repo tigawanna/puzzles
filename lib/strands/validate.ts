@@ -34,7 +34,7 @@ export function resolvePath(
   foundIds: Set<string>,
   extras: Set<string> = new Set(),
 ): ResolveResult {
-  if (path.length < 4) return { kind: "too-short" };
+  if (path.length < 3) return { kind: "too-short" };
 
   const played = wordFromPath(puzzle.letters, path);
   const byPath = findThemeWord(puzzle, path);

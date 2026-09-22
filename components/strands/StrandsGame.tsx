@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Board } from "@/components/strands/Board";
+import { HintFlight } from "@/components/strands/HintFlight";
 import { HowToPlayGuide } from "@/components/strands/HowToPlayGuide";
 import { SettingsPanel } from "@/components/strands/SettingsPanel";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
+import { prefersReducedMotion } from "@/lib/strands/motion";
 import { usePlayerStore } from "@/lib/strands/stores/player-store";
 import { COLS, rowCountForLetters, type Puzzle } from "@/lib/strands/types";
 
@@ -24,6 +26,10 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
     banner,
     missPath,
     extraPath,
+    shakePath,
+    feedback,
+    hintFlight,
+    freshIds,
     extras,
     setHelpOpen,
     onCell,
@@ -32,6 +38,8 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
     hint,
     reveal,
     clearFlashPaths,
+    clearHintFlight,
+    clearFresh,
   } = usePlayerStore(
     useShallow((state) => ({
       foundIds: state.foundIds,
@@ -43,6 +51,10 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
       banner: state.banner,
       missPath: state.missPath,
       extraPath: state.extraPath,
+      shakePath: state.shakePath,
+      feedback: state.feedback,
+      hintFlight: state.hintFlight,
+      freshIds: state.freshIds,
       extras: state.extras,
       setHelpOpen: state.setHelpOpen,
       onCell: state.onCell,
@@ -51,6 +63,8 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
       hint: state.hint,
       reveal: state.reveal,
       clearFlashPaths: state.clearFlashPaths,
+      clearHintFlight: state.clearHintFlight,
+      clearFresh: state.clearFresh,
     })),
   );
 
@@ -58,6 +72,10 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
   const [showAllPaths, setShowAllPaths] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmReveal, setConfirmReveal] = useState(false);
+  const [linePhase, setLinePhase] = useState<"letters" | "reason" | "rest">("rest");
+  const [seenFeedback, setSeenFeedback] = useState(0);
+  const [lifted, setLifted] = useState(0);
+  const [seenHint, setSeenHint] = useState(0);
 
   const foundSet = useMemo(() => new Set(foundIds), [foundIds]);
   const found = useMemo(
@@ -68,20 +86,98 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
   const hinted = puzzle.words.find((word) => word.id === hintedId);
   const charge = hintCharge(extras.length, usedHints, puzzle.wordsPerHint);
   const liveWord = currentPath.length > 0 ? wordFromPath(puzzle.letters, currentPath) : "";
-  const bannerWord = liveWord || lastWord;
-  const bannerTone = liveWord ? "guess" : banner;
   const complete = found.length === puzzle.words.length;
+  const feedbackGen = feedback?.generation ?? 0;
+  const hintGen = hintFlight?.generation ?? 0;
+
+  if (feedbackGen !== seenFeedback) {
+    setSeenFeedback(feedbackGen);
+    if (!feedback) setLinePhase("rest");
+    else if (!feedback.shake || prefersReducedMotion()) setLinePhase("reason");
+    else setLinePhase("letters");
+  }
+
+  if (hintGen !== seenHint) {
+    setSeenHint(hintGen);
+    setLifted(0);
+  }
+
+  const shownPhase: typeof linePhase =
+    feedbackGen !== seenFeedback
+      ? !feedback
+        ? "rest"
+        : !feedback.shake || prefersReducedMotion()
+          ? "reason"
+          : "letters"
+      : linePhase;
+
+  const flying = Boolean(hintFlight && hinted);
+  const hintRings =
+    hinted && flying ? { ...hinted, path: hinted.path.slice(0, lifted) } : hinted;
+  const hiddenCells = flying && hinted ? hinted.path.slice(0, lifted) : [];
+
+  let lineWord = "";
+  let lineTone: PlayedTone = "idle";
+  let lineMotion: "shake" | "reason" | "lock" | undefined;
+
+  if (liveWord) {
+    lineWord = liveWord;
+    lineTone = "guess";
+  } else if (feedback && shownPhase === "letters") {
+    lineWord = feedback.played;
+    lineTone = "guess";
+    lineMotion = "shake";
+  } else if (feedback && shownPhase === "reason") {
+    lineWord = feedback.reason;
+    lineTone = "miss";
+    lineMotion = "reason";
+  } else if (banner === "found" && lastWord) {
+    lineWord = lastWord;
+    lineTone = "found";
+    if (freshIds.length > 0) lineMotion = "lock";
+  } else if (banner === "extra" && lastWord) {
+    const unlocked = extras.length > 0 && extras.length % puzzle.wordsPerHint === 0;
+    lineWord = unlocked ? "Hint unlocked" : `Hint ${charge.remainder}/${charge.wordsPerHint}`;
+    lineTone = "extra";
+  } else if (hinted) {
+    lineWord = "Hint unlocked";
+    lineTone = "hint";
+  } else if (complete) {
+    lineWord = "NICE";
+    lineTone = "found";
+    if (freshIds.length > 0) lineMotion = "lock";
+  }
 
   useEffect(() => {
     return () => window.clearTimeout(flashTimer.current);
   }, []);
 
   useEffect(() => {
-    if (missPath.length === 0 && extraPath.length === 0) return;
+    if (missPath.length === 0 && extraPath.length === 0 && shakePath.length === 0) return;
     window.clearTimeout(flashTimer.current);
     const delay = extraPath.length > 0 ? 700 : 650;
     flashTimer.current = window.setTimeout(() => clearFlashPaths(), delay);
-  }, [missPath, extraPath, clearFlashPaths]);
+  }, [missPath, extraPath, shakePath, clearFlashPaths]);
+
+  useEffect(() => {
+    if (!feedback) return;
+    if (!feedback.shake || prefersReducedMotion()) {
+      const timer = window.setTimeout(() => setLinePhase("rest"), 900);
+      return () => window.clearTimeout(timer);
+    }
+    const toReason = window.setTimeout(() => setLinePhase("reason"), 400);
+    const toRest = window.setTimeout(() => setLinePhase("rest"), 1300);
+    return () => {
+      window.clearTimeout(toReason);
+      window.clearTimeout(toRest);
+    };
+  }, [feedback]);
+
+  useEffect(() => {
+    if (freshIds.length === 0) return;
+    const timer = window.setTimeout(() => clearFresh(), 720);
+    return () => window.clearTimeout(timer);
+  }, [freshIds, clearFresh]);
 
   return (
     <div className="flex h-dvh flex-col">
@@ -121,8 +217,10 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
         </div>
 
         <PlayedWord
-          word={liveWord || lastWord || (complete ? "NICE" : "")}
-          tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
+          word={lineWord}
+          tone={lineTone}
+          motion={lineMotion}
+          slots={null}
         />
 
         <div className="relative mx-auto mt-1 flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
@@ -135,14 +233,25 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
             <Board
               letters={puzzle.letters}
               found={found}
-              hinted={hinted}
+              hinted={hintRings}
               currentPath={currentPath}
               missPath={missPath}
               extraPath={extraPath}
+              shakePath={shakePath}
+              shakeGeneration={feedbackGen}
+              freshIds={freshIds}
+              hiddenCells={hiddenCells}
               previewWords={showAllPaths ? puzzle.words : undefined}
               disabled={complete}
               onCell={(index) => onCell(index, locked)}
               onRelease={() => onRelease(puzzle)}
+            />
+            <HintFlight
+              word={flying && hinted ? hinted : null}
+              generation={hintGen}
+              onLift={(count) => setLifted((current) => Math.max(current, count))}
+              onLand={() => undefined}
+              onDone={clearHintFlight}
             />
             {complete ? (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -347,30 +456,58 @@ function DevShowPathsButton({
   );
 }
 
-function PlayedWord({ word, tone }: { word: string; tone: PlayedTone }) {
-  const status =
-    tone === "found"
-      ? "theme word"
-      : tone === "miss"
-        ? "not a word"
-        : tone === "extra"
-          ? "extra word"
-          : tone === "hint"
-            ? "hint"
-            : undefined;
+function PlayedWord({
+  word,
+  tone,
+  motion,
+  slots,
+}: {
+  word: string;
+  tone: PlayedTone;
+  motion?: "shake" | "reason" | "lock";
+  slots: { chars: string; revealed: number } | null;
+}) {
+  const announcement =
+    motion === "reason"
+      ? word
+      : tone === "found" && word
+        ? `${word}, theme word`
+        : tone === "extra" && word
+          ? word.replace("/", " of ")
+          : tone === "hint" && word && !slots
+            ? word
+            : "";
 
   return (
-    <p
-      data-tone={tone}
-      aria-live="polite"
-      aria-label={word && status ? `${word}, ${status}` : undefined}
-      className="mt-2 flex min-h-9 shrink-0 items-center justify-center gap-2 text-xl font-semibold tracking-[0.28em] text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink"
-    >
-      <span>{word || "\u00a0"}</span>
-      {word && tone === "extra" ? (
-        <span className="text-[0.65rem] font-semibold tracking-[0.16em] uppercase">extra</span>
-      ) : null}
-    </p>
+    <>
+      <p
+        data-played-word
+        data-tone={tone}
+        data-motion={motion}
+        aria-hidden={motion === "shake" ? true : undefined}
+        className={`mt-2 flex min-h-9 shrink-0 items-center justify-center gap-2 font-semibold text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink ${word.startsWith("Hint ") ? "text-[1.05rem] tracking-[0.04em]" : "text-xl tracking-[0.28em]"}`}
+      >
+        {slots ? (
+          <span className="inline-flex">
+            {slots.chars.split("").map((char, index) => (
+              <span
+                key={`${slots.chars}-${index}`}
+                data-slot={index}
+                className="inline-block min-w-[1ch] text-center"
+                style={{ opacity: index < slots.revealed ? 1 : 0 }}
+              >
+                {char}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span>{word || "\u00a0"}</span>
+        )}
+      </p>
+      <span className="sr-only" aria-live="polite">
+        {announcement}
+      </span>
+    </>
   );
 }
 

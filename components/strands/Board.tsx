@@ -10,6 +10,11 @@ type BoardProps = {
   currentPath: number[];
   missPath?: number[];
   extraPath?: number[];
+  shakePath?: number[];
+  shakeGeneration?: number;
+  freshIds?: string[];
+  /** Cells whose letters are in flight toward the word line. */
+  hiddenCells?: number[];
   disabled?: boolean;
   /** When false (shared / preview), letters cannot be clicked or drawn. Default true. */
   interactive?: boolean;
@@ -22,7 +27,9 @@ type BoardProps = {
 const BLOB_R = 0.24;
 const PATH_W = BLOB_R * 2;
 const HINT_R = 0.27;
-const HINT_W = 0.032;
+const HINT_DOT = 0.034;
+const HINT_DOTS = 14;
+const HINT_GAP = (2 * Math.PI * HINT_R) / HINT_DOTS;
 
 function centers(path: number[]) {
   return path.map((index) => {
@@ -39,6 +46,10 @@ export function Board({
   currentPath,
   missPath = [],
   extraPath = [],
+  shakePath = [],
+  shakeGeneration = 0,
+  freshIds = [],
+  hiddenCells = [],
   disabled = false,
   interactive = true,
   previewWords = [],
@@ -52,6 +63,9 @@ export function Board({
   const missSet = new Set(missPath);
   const extraSet = new Set(extraPath);
   const hintSet = new Set(hinted?.path ?? []);
+  const shakeSet = new Set(shakePath);
+  const freshSet = new Set(freshIds);
+  const hiddenSet = new Set(hiddenCells);
 
   function handlePoint(event: React.PointerEvent<HTMLDivElement>) {
     if (inert) return;
@@ -110,30 +124,37 @@ export function Board({
             ))}
           </g>
         ))}
-        {found.map((word) => (
-          <g
-            key={word.id}
-            data-kind={word.isSpangram ? "spangram" : "theme"}
-            className="fill-strand stroke-strand data-[kind=spangram]:fill-strand-found data-[kind=spangram]:stroke-strand-found"
-          >
-            <polyline
-              points={centers(word.path).join(" ")}
-              className="fill-none"
-              strokeWidth={PATH_W}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {word.path.map((index) => (
-              <circle
-                key={index}
-                cx={(index % COLS) + 0.5}
-                cy={Math.floor(index / COLS) + 0.5}
-                r={BLOB_R}
-                className="stroke-none"
+        {found.map((word) => {
+          const fresh = freshSet.has(word.id);
+          return (
+            <g
+              key={word.id}
+              data-kind={word.isSpangram ? "spangram" : "theme"}
+              data-fresh={fresh ? "true" : undefined}
+              className="fill-strand stroke-strand data-[kind=spangram]:fill-strand-found data-[kind=spangram]:stroke-strand-found"
+            >
+              <polyline
+                points={centers(word.path).join(" ")}
+                pathLength={fresh ? 1 : undefined}
+                strokeDasharray={fresh ? 1 : undefined}
+                className={fresh ? "strand-draw fill-none" : "fill-none"}
+                strokeWidth={PATH_W}
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-            ))}
-          </g>
-        ))}
+              {word.path.map((index, joint) => (
+                <circle
+                  key={index}
+                  cx={(index % COLS) + 0.5}
+                  cy={Math.floor(index / COLS) + 0.5}
+                  r={BLOB_R}
+                  className={fresh ? "strand-joint stroke-none" : "stroke-none"}
+                  style={fresh ? { animationDelay: `${joint * 40}ms` } : undefined}
+                />
+              ))}
+            </g>
+          );
+        })}
         {hinted ? (
           <g className="fill-none stroke-hint">
             {hinted.path.map((index) => (
@@ -142,7 +163,9 @@ export function Board({
                 cx={(index % COLS) + 0.5}
                 cy={Math.floor(index / COLS) + 0.5}
                 r={HINT_R}
-                strokeWidth={HINT_W}
+                strokeWidth={HINT_DOT}
+                strokeDasharray={`0.01 ${HINT_GAP.toFixed(3)}`}
+                strokeLinecap="round"
               />
             ))}
           </g>
@@ -219,6 +242,7 @@ export function Board({
           const missed = missSet.has(index) && !locked;
           const extra = extraSet.has(index) && !locked && !missed;
           const hintedCell = hintSet.has(index) && !locked && !missed && !extra;
+          const shaking = shakeSet.has(index);
           const tone = locked
             ? "found"
             : missed
@@ -232,9 +256,12 @@ export function Board({
                     : "idle";
           return (
             <span
-              key={index}
+              key={shaking ? `${index}:${shakeGeneration}` : index}
+              data-cell={index}
               data-tone={tone}
-              className="flex items-center justify-center text-[clamp(1.35rem,8cqw,2.15rem)] font-semibold tracking-wide text-muted data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
+              data-motion={shaking ? "shake" : undefined}
+              data-hidden={hiddenSet.has(index) ? "true" : undefined}
+              className="flex items-center justify-center text-[clamp(1.35rem,8cqw,2.15rem)] font-semibold tracking-wide text-muted data-[hidden=true]:opacity-0 data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
             >
               {letters[index]}
             </span>
