@@ -181,7 +181,7 @@ export function EditorBoard({
           </g>
         ) : null}
         {showGaps ? (
-          <g className="fill-none stroke-faint">
+          <g className="fill-faint/45">
             {Array.from({ length: cellCount }, (_, index) => {
               if (locked.has(index)) return null;
               return (
@@ -189,9 +189,8 @@ export function EditorBoard({
                   key={index}
                   cx={(index % COLS) + 0.5}
                   cy={Math.floor(index / COLS) + 0.5}
-                  r={0.28}
-                  strokeWidth={0.035}
-                  strokeDasharray="0.1 0.08"
+                  r={0.045}
+                  className="stroke-none"
                 />
               );
             })}

@@ -7,7 +7,6 @@ import { useState } from "react";
 import { EditorBoard } from "@/components/strands/EditorBoard";
 import { PuzzleEditorPublishSheet } from "@/components/strands/PuzzleEditorPublishSheet";
 import { PuzzleEditorWordListDrawer } from "@/components/strands/PuzzleEditorWordListDrawer";
-import { ThemeToggle } from "@/components/strands/ThemeToggle";
 import { WordTagInput } from "@/components/strands/WordTagInput";
 import { usePuzzleEditorController } from "@/components/strands/usePuzzleEditorController";
 import { shoreThings } from "@/lib/strands/puzzles/shore-things";
@@ -99,9 +98,11 @@ export function PuzzleEditor() {
 
         <WordTagInput
           words={listWords}
+          spangram={selectedSpangram}
           hint={capacityHint}
           maxLetters={remainingCapacity}
           onAddWord={addWordToList}
+          onSelectSpangram={setSelectedSpangram}
           onRemoveWord={removeWordFromList}
         />
 
@@ -145,12 +146,6 @@ export function PuzzleEditor() {
           </button>
         </div>
       </main>
-
-      <footer className="shrink-0 border-t border-border px-5 py-3 sm:px-8">
-        <div className="mx-auto flex w-full max-w-lg items-center justify-end">
-          <ThemeToggle iconOnly />
-        </div>
-      </footer>
 
       <PuzzleEditorWordListDrawer
         open={listDrawerOpen}

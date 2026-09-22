@@ -1,172 +1,86 @@
-# UI Feedback and Bug Fixes
+# UI Feedback — 22 Sep 2026
 
-Source: Pulkit review (Loom, ~5:00) — 15 Sep 2026.
+Source: Pulkit review (Loom, ~4:13).
 
-Screenshots live in [`docs/ui-feedback-2026-09-15/`](docs/ui-feedback-2026-09-15/).
-
----
-
-## Gameplay
-
-### 1. Keep found letters visible — **done**
-
-**Do not** hide / remove letters after a word is found. After playing the live version, found words stay on the board. Keep those letters visible.
-
-**Transcript:** 0:03–0:14
-
-![Found letters should stay visible](docs/ui-feedback-2026-09-15/01-found-letters-keep-visible.png)
-
----
-
-### 2. Center invalid selection; drop the × — **done**
-
-Rejected selections (e.g. `TURNKEE`) are not centered because of the ×. Remove the × and keep the text centered. Red color already shows it will not be accepted.
-
-**Transcript:** 0:24–0:30
-
-![Invalid word not centered because of X](docs/ui-feedback-2026-09-15/02-invalid-word-not-centered.png)
-
----
-
-### 3. Close the gap above the keyboard; enlarge selected text — **done**
-
-Unnecessary vertical space between the selected/input word and the on-screen keyboard. Use that space and increase the size of the selected word.
-
-**Transcript:** 0:41
-
-![Vertical space between selected word and keyboard](docs/ui-feedback-2026-09-15/03-selected-word-keyboard-gap.png)
-
----
-
-## Settings & how to play
-
-### 4. Settings as a modal (do not navigate away) — **done**
-
-Settings currently opens a different page. Going back reloads the puzzle. Open settings as a modal on top of the game, same pattern as how-to-play.
-
-**Transcript:** 0:58–1:05
-
-![Settings currently a separate page; make a modal like how-to-play](docs/ui-feedback-2026-09-15/04-settings-and-how-to-play.png)
-
----
-
-### 5. How to play: show, don’t tell — **done**
-
-How-to-play is too much text. Follow show, don’t tell: demonstrate how the game works instead of a long written explanation. Update the how-to-play content/UI accordingly.
-
-**Transcript:** 1:05–1:27
-
-![How to play is too much text](docs/ui-feedback-2026-09-15/04-settings-and-how-to-play.png)
+Spelling in the product is **spangram** (NYT Strands). In the official game it is the one theme word that touches two opposite sides of the board (left–right or top–bottom).
 
 ---
 
 ## Custom creator
 
-### 6. Increase Create Custom edge spacing — **done**
+### 1. Tap a word chip to mark the spangram — **done**
 
-The outer edge on Create Custom feels tight / weird. Increase spacing.
+On the word chips, tapping the word itself sets it as the spangram (the same kind of tap as selecting on the board). Do not make the × the way to choose it. Default to a word long enough to span, and let a tap override that choice. Add a short line of subtext that one of the words is the spangram.
 
-**Transcript:** 1:27
+**Transcript:** 0:32–1:13
 
-![Create Custom edge spacing](docs/ui-feedback-2026-09-15/05-create-custom-edge-spacing.png)
+### 2. More minimal empty cells — **done**
 
----
+The dashed circles on unfilled creator cells look wrong. Replace them with a quieter empty-cell mark.
 
-### 7. Match creator grid to in-game grid — **done**
+**Transcript:** 1:57–2:16
 
-Creator grid UI does not match the play grid. Boxes may still be needed for tapping/entering, but idle/empty state should be more simplistic and closer to the actual game.
+### 3. Remove the creator footer — **done**
 
-**Transcript:** 1:41–1:52
+The bar at the bottom of Create Custom (theme toggle only) does not belong on this page. Remove it here.
 
-![Creator grid vs game grid](docs/ui-feedback-2026-09-15/06-creator-grid-vs-game-grid.png)
-
----
-
-### 8. Space should commit a new word (like comma) — **done**
-
-Do not treat space as a character in a word. Space should become a new word, same as comma.
-
-**Transcript:** 2:00–2:12
-
-![Word input with spaces and invalid characters](docs/ui-feedback-2026-09-15/07-spaces-and-special-chars.png)
+**Transcript:** 1:47–1:57
 
 ---
 
-### 9. Reject special characters — **done**
+## Play
 
-Do not accept special characters in word input. Catch this in testing, not only after review.
+### 4. Larger board
 
-**Transcript:** 2:18
+The play grid leaves too much empty space above the footer. Grow the board so it uses more of that space.
 
-![Special characters in word input](docs/ui-feedback-2026-09-15/07-spaces-and-special-chars.png)
+**Transcript:** 2:16–2:26
 
----
+### 5. Hint label
 
-### 10. Rearrange the grid so fitting words actually fit — **done**
+The hint control reads like `Hint 0%`. Capitalize it and make the label look finished.
 
-Words that can technically fill leftover cells should fit. Rearrange the grid to use remaining spaces instead of rejecting a word that can be placed.
+**Transcript:** 2:26–2:36
 
-**Transcript:** 2:32–3:12
+### 6. Move Reveal out of How to play
 
-![Word should fit leftover cells; rearrange grid](docs/ui-feedback-2026-09-15/08-one-more-character-and-fit.png)
+Reveal does not belong on the how-to-play dialog. Pressing it currently reveals while that dialog stays open. Put the control somewhere else. When it is used, ask for confirmation, close the dialog, return to the board, then reveal.
 
----
-
-### 11. ~~Fix “one more character allowed” copy / counter~~ — **out of scope**
-
-~~The “one more character allowed” (or similar) input helper is wrong — it still shows when the remaining cells should already accommodate the word.~~
-
-The placement engine already reshuffles the board before throwing an error. Do not change this helper based on the review clip.
-
-**Transcript:** 3:12–3:22 (ignored)
-
-![Incorrect one more character allowed message](docs/ui-feedback-2026-09-15/08-one-more-character-and-fit.png)
+**Transcript:** 2:36–3:39
 
 ---
 
-### 12. Stop accepting extra letters after leftover is filled — **done**
+## How to play
 
-After leftover cells are filled, the user can still keep adding letters. Input should stop. Related to the incorrect remaining-character message.
+### 7. Swipe between steps
 
-**Transcript:** 3:22–3:41
+The step dots are not swipeable. Swiping the guide should move between steps, same as tapping a dot.
 
-![Able to keep adding letters after leftover filled](docs/ui-feedback-2026-09-15/09-keep-adding-letters.png)
+**Transcript:** 3:39–3:50
 
----
+### 8. Spangram step must be a real spanning word
 
-### 13. Example should open in a modal — **done**
+The last step draws a nonsense string (`PCOGDR`) around the sample board. Show a real word whose path actually spans opposite edges, and keep the caption aligned with that rule.
 
-Tapping Example replaces the current creator work and there is no way to go back. Open Example in a modal so the user’s in-progress puzzle is preserved.
-
-**Transcript:** 3:52–4:07
-
-![Example overwrites creator state; cannot go back](docs/ui-feedback-2026-09-15/10-example-cannot-go-back.png)
+**Transcript:** 3:50–4:04
 
 ---
 
-### 14. Remove creator question-mark / help — **done**
+## Spangram placement — do last
 
-The question mark (creator help) is not needed. Prefer a self-explanatory UI. Do not keep a help control that users have to discover.
+Hands-on. Do this after the other items, with the board in front of us.
 
-**Transcript:** 4:15–4:37
+### 9. Spangram must span the board
 
-![Remove creator help question mark](docs/ui-feedback-2026-09-15/11-remove-creator-help.png)
+On publish, one word is the spangram, and the arranger has to place it so the path runs from one edge of the grid to the opposite edge. A long word that sits in the middle does not count. Update the placement formula so every generated board satisfies that rule.
 
----
-
-## Out of scope / already fine (from review)
-
-- **#11** “one more character allowed” helper — engine already reshuffles before erroring.
-- Settings content itself is fine; only the presentation (page vs modal) needs to change.
-- Theme field is okay.
-- Fill leftover / start over / leftover flows after the letter-limit bugs are “nice and big” once working.
-- Back to game and publish work. Example → publish → pick a spanogram is the intended end of that flow.
+**Transcript:** 0:06–0:32
 
 ---
 
-## Suggested implementation order
+## Left as-is
 
-1. Gameplay: keep letters, center reject text, selected-word layout. — **done**
-2. Settings modal + how-to-play visual rewrite. — **done**
-3. Creator polish: spacing, grid look, remove help, example modal. — **done**
-4. Creator input: space/comma, special chars, stop overflow, rearrange-to-fit. — **done** (Skip remaining-letter counter — #11 out of scope.)
+- **Fill leftovers** stays.
+- Fitting leftover letters by hand is fine for now. Do not build a smarter auto-fill in this pass.
+- Settings content is fine.
+- Restart can stay on How to play. Only Reveal moves.

@@ -5,10 +5,12 @@ import { X } from "lucide-react";
 
 type WordTagInputProps = {
   words: string[];
+  spangram?: string | null;
   /** Max letters for the next word (remaining board capacity). */
   maxLetters?: number;
   hint?: string | null;
   onAddWord: (word: string) => boolean;
+  onSelectSpangram?: (word: string) => void;
   onRemoveWord: (word: string) => void;
 };
 
@@ -18,9 +20,11 @@ function cleanWord(value: string) {
 
 export function WordTagInput({
   words,
+  spangram = null,
   maxLetters = Number.POSITIVE_INFINITY,
   hint,
   onAddWord,
+  onSelectSpangram,
   onRemoveWord,
 }: WordTagInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -105,23 +109,42 @@ export function WordTagInput({
     >
       {words.length > 0 ? (
         <div className="mb-2 flex flex-wrap gap-2">
-          {words.map((word) => (
-            <span
-              key={word}
-              className="inline-flex max-w-full items-center gap-1 rounded-lg bg-surface py-1 pl-3 pr-1.5 text-base font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border"
-            >
-              <span className="truncate uppercase">{word}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${word}`}
-                className="shrink-0 rounded-sm p-1 text-faint hover:bg-background hover:text-miss"
-                onClick={() => onRemoveWord(word)}
+          {words.map((word) => {
+            const isSpangram = spangram === word;
+            return (
+              <span
+                key={word}
+                data-spangram={isSpangram ? "true" : undefined}
+                className="inline-flex max-w-full items-center gap-1 rounded-lg bg-surface py-1 pl-1.5 pr-1.5 text-base font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border data-[spangram=true]:bg-strand-found/15 data-[spangram=true]:ring-strand-found"
               >
-                <X className="size-4" />
-              </button>
-            </span>
-          ))}
+                <button
+                  type="button"
+                  aria-pressed={isSpangram}
+                  aria-label={
+                    isSpangram ? `${word} is the spangram` : `Mark ${word} as the spangram`
+                  }
+                  className="truncate rounded-md px-1.5 py-0.5 uppercase hover:bg-background"
+                  onClick={() => onSelectSpangram?.(word)}
+                >
+                  {word}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remove ${word}`}
+                  className="shrink-0 rounded-sm p-1 text-faint hover:bg-background hover:text-miss"
+                  onClick={() => onRemoveWord(word)}
+                >
+                  <X className="size-4" />
+                </button>
+              </span>
+            );
+          })}
         </div>
+      ) : null}
+      {words.length > 0 ? (
+        <p className="mb-2 text-xs text-faint">
+          {spangram ? `${spangram} is the spangram.` : "Tap a word to mark the spangram."}
+        </p>
       ) : null}
 
       {atMax ? null : (

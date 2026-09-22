@@ -4,6 +4,7 @@ import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
 import {
   autoArrangeWords,
+  defaultSpangramWord,
   draftPuzzle,
   fillEmptyCells,
   parseWordList,
@@ -311,13 +312,22 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
                 isSpangram: false,
               });
               if (!placed) continue;
+              const nextWords = [...state.words, placed.word];
+              const nextSpangram = defaultSpangramWord(
+                nextWords.map((item) => item.word),
+                state.selectedSpangram,
+              );
               set({
                 letters: placed.letters,
-                words: [...state.words, placed.word],
+                words: nextWords.map((item) => ({
+                  ...item,
+                  isSpangram: item.word === nextSpangram,
+                })),
                 wordListText: nextList.join("\n"),
+                selectedSpangram: nextSpangram,
                 suggestedWordLength:
-                  openCellCount(placed.letters, [...state.words, placed.word]) >= 4
-                    ? openCellCount(placed.letters, [...state.words, placed.word])
+                  openCellCount(placed.letters, nextWords) >= 4
+                    ? openCellCount(placed.letters, nextWords)
                     : null,
                 currentPath: [],
                 selectedIndex: null,
@@ -328,9 +338,10 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             }
           }
 
+          const spangram = defaultSpangramWord(nextList, state.selectedSpangram);
           const arrangement = tryArrangeWords(nextList, {
             shuffle: true,
-            spangram: state.selectedSpangram,
+            spangram,
             minCellCount,
           });
           if (!arrangement) {
@@ -342,7 +353,7 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             words: arrangement.words,
             wordListText: nextList.join("\n"),
             selectedSpangram:
-              arrangement.words.find((item) => item.isSpangram)?.word ?? state.selectedSpangram,
+              arrangement.words.find((item) => item.isSpangram)?.word ?? spangram,
             suggestedWordLength: arrangement.suggestedWordLength,
             currentPath: [],
             selectedIndex: null,
@@ -359,12 +370,17 @@ function createEditorStore(initial: EditorDraftFields, persistLocal: boolean) {
             const chars = state.letters.split("");
             for (const index of target.path) chars[index] = " ";
             const nextWords = state.words.filter((item) => item.word !== word);
+            const nextSpangram = defaultSpangramWord(
+              nextWords.map((item) => item.word),
+              state.selectedSpangram === word ? null : state.selectedSpangram,
+            );
             return {
               letters: chars.join(""),
-              words: nextWords,
-              selectedSpangram:
-                nextWords.find((item) => item.isSpangram)?.word ??
-                (state.selectedSpangram === word ? null : state.selectedSpangram),
+              words: nextWords.map((item) => ({
+                ...item,
+                isSpangram: item.word === nextSpangram,
+              })),
+              selectedSpangram: nextSpangram,
             };
           });
         },

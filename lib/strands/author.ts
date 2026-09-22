@@ -86,6 +86,29 @@ function shuffleWords(words: string[], seed: number) {
   return next;
 }
 
+/** Fewest letters that can touch the left and right edges of the board. */
+export const MIN_SPANGRAM_LENGTH = COLS;
+
+/**
+ * Keep an explicit choice. Otherwise the longest word that can span the board.
+ * Shorter words stay unselected until someone taps one.
+ */
+export function defaultSpangramWord(words: string[], current: string | null) {
+  const cleaned = words
+    .map((word) => word.toUpperCase().replace(/[^A-Z]/g, ""))
+    .filter((word) => word.length > 0);
+  if (current) {
+    const selected = current.toUpperCase().replace(/[^A-Z]/g, "");
+    if (cleaned.includes(selected)) return selected;
+  }
+  let best: string | null = null;
+  for (const word of cleaned) {
+    if (word.length < MIN_SPANGRAM_LENGTH) continue;
+    if (!best || word.length > best.length) best = word;
+  }
+  return best;
+}
+
 export function autoArrangeWords(
   inputWords: string[],
   options?: {
