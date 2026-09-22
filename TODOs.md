@@ -30,19 +30,19 @@ The bar at the bottom of Create Custom (theme toggle only) does not belong on th
 
 ## Play
 
-### 4. Larger board
+### 4. Larger board — **done**
 
 The play grid leaves too much empty space above the footer. Grow the board so it uses more of that space.
 
 **Transcript:** 2:16–2:26
 
-### 5. Hint label
+### 5. Hint label — **done**
 
 The hint control reads like `Hint 0%`. Capitalize it and make the label look finished.
 
 **Transcript:** 2:26–2:36
 
-### 6. Move Reveal out of How to play
+### 6. Move Reveal out of How to play — **done**
 
 Reveal does not belong on the how-to-play dialog. Pressing it currently reveals while that dialog stays open. Put the control somewhere else. When it is used, ask for confirmation, close the dialog, return to the board, then reveal.
 

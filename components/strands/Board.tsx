@@ -66,7 +66,7 @@ export function Board({
     <div
       data-board
       data-disabled={inert ? "true" : undefined}
-      className="relative mx-auto w-full max-w-68 touch-none select-none sm:max-w-88 data-[disabled=true]:pointer-events-none"
+      className="@container relative mx-auto w-full touch-none select-none data-[disabled=true]:pointer-events-none"
       style={{ aspectRatio: `${COLS} / ${rows}` }}
       onPointerDown={(event) => {
         if (inert) return;
@@ -234,7 +234,7 @@ export function Board({
             <span
               key={index}
               data-tone={tone}
-              className="flex items-center justify-center text-[1.35rem] font-semibold tracking-wide text-muted data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
+              className="flex items-center justify-center text-[clamp(1.35rem,8cqw,2.15rem)] font-semibold tracking-wide text-muted data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
             >
               {letters[index]}
             </span>

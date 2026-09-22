@@ -11,7 +11,7 @@ import { SettingsPanel } from "@/components/strands/SettingsPanel";
 import { wordFromPath } from "@/lib/strands/grid";
 import { hintCharge } from "@/lib/strands/hints";
 import { usePlayerStore } from "@/lib/strands/stores/player-store";
-import type { Puzzle } from "@/lib/strands/types";
+import { COLS, rowCountForLetters, type Puzzle } from "@/lib/strands/types";
 
 export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
   const {
@@ -57,6 +57,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
   const flashTimer = useRef<number>(0);
   const [showAllPaths, setShowAllPaths] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmReveal, setConfirmReveal] = useState(false);
 
   const foundSet = useMemo(() => new Set(foundIds), [foundIds]);
   const found = useMemo(
@@ -124,31 +125,38 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
           tone={complete && !liveWord ? "found" : bannerWord ? bannerTone : "idle"}
         />
 
-        <div className="relative mx-auto mt-3 w-[86%] max-w-68 min-h-0 flex-1 flex items-start justify-center sm:w-full sm:max-w-80">
-          <Board
-            letters={puzzle.letters}
-            found={found}
-            hinted={hinted}
-            currentPath={currentPath}
-            missPath={missPath}
-            extraPath={extraPath}
-            previewWords={showAllPaths ? puzzle.words : undefined}
-            disabled={complete}
-            onCell={(index) => onCell(index, locked)}
-            onRelease={() => onRelease(puzzle)}
-          />
-          {complete ? (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <button
-                type="button"
-                className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-lg ring-1 ring-accent"
-                onClick={reset}
-              >
-                <RotateCcw className="size-4" />
-                Play again
-              </button>
-            </div>
-          ) : null}
+        <div className="relative mx-auto mt-1 flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
+          <div
+            className="relative max-h-full"
+            style={{
+              width: `min(100cqw, calc(100cqh * ${COLS} / ${rowCountForLetters(puzzle.letters)}))`,
+            }}
+          >
+            <Board
+              letters={puzzle.letters}
+              found={found}
+              hinted={hinted}
+              currentPath={currentPath}
+              missPath={missPath}
+              extraPath={extraPath}
+              previewWords={showAllPaths ? puzzle.words : undefined}
+              disabled={complete}
+              onCell={(index) => onCell(index, locked)}
+              onRelease={() => onRelease(puzzle)}
+            />
+            {complete ? (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <button
+                  type="button"
+                  className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-lg ring-1 ring-accent"
+                  onClick={reset}
+                >
+                  <RotateCcw className="size-4" />
+                  Play again
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </main>
 
@@ -207,7 +215,14 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
         </footer>
       )}
 
-      <Dialog open={settingsOpen} onClose={setSettingsOpen} className="relative z-50">
+      <Dialog
+        open={settingsOpen}
+        onClose={(open) => {
+          setSettingsOpen(open);
+          if (!open) setConfirmReveal(false);
+        }}
+        className="relative z-50"
+      >
         <div className="fixed inset-0 bg-background/70" aria-hidden />
         <div className="fixed inset-0 flex items-end justify-center p-4 sm:items-center">
           <DialogPanel className="w-full max-w-md rounded-3xl bg-surface p-6 ring-1 ring-border">
@@ -217,13 +232,43 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
                 type="button"
                 aria-label="Close"
                 className="shrink-0 rounded-full p-1.5 text-muted hover:bg-background hover:text-foreground"
-                onClick={() => setSettingsOpen(false)}
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setConfirmReveal(false);
+                }}
               >
                 <X className="size-4" />
               </button>
             </div>
             <div className="mt-5">
-              <SettingsPanel />
+              {confirmReveal ? (
+                <div>
+                  <p className="text-sm text-muted">Reveal every word on the board?</p>
+                  <div className="mt-4 flex justify-end gap-2">
+                    <ChromeButton onClick={() => setConfirmReveal(false)}>Cancel</ChromeButton>
+                    <ChromeButton
+                      emphasis
+                      onClick={() => {
+                        setConfirmReveal(false);
+                        setSettingsOpen(false);
+                        reveal(puzzle);
+                      }}
+                    >
+                      Reveal
+                    </ChromeButton>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <SettingsPanel />
+                  <div className="mt-4 flex justify-end">
+                    <ChromeButton onClick={() => setConfirmReveal(true)}>
+                      <Sparkles className="size-3.5" />
+                      Reveal
+                    </ChromeButton>
+                  </div>
+                </>
+              )}
             </div>
           </DialogPanel>
         </div>
@@ -252,14 +297,10 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
               </button>
             </div>
             <HowToPlayGuide />
-            <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+            <div className="mt-6 flex justify-end border-t border-border pt-4">
               <ChromeButton onClick={reset}>
                 <RotateCcw className="size-3.5" />
                 Restart
-              </ChromeButton>
-              <ChromeButton onClick={() => reveal(puzzle)}>
-                <Sparkles className="size-3.5" />
-                Reveal
               </ChromeButton>
             </div>
           </DialogPanel>
@@ -361,10 +402,10 @@ function HintButton({
         style={{ transform: `scaleX(${charge.progress})` }}
       />
       <span className="relative inline-flex items-center gap-1.5">
-        Hint
+        <span className="font-semibold tracking-[0.12em] uppercase">Hint</span>
         <span
           data-ready={ready ? "true" : undefined}
-          className="tabular-nums text-xs text-muted data-[ready=true]:text-background/80"
+          className="tabular-nums text-xs font-medium tracking-normal text-muted data-[ready=true]:text-background/80"
         >
           {ready ? charge.available : `${percent}%`}
         </span>

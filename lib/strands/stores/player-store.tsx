@@ -167,7 +167,7 @@ function createPlayerStore(puzzleId: string) {
             const need = charge.wordsPerHint - charge.remainder;
             notify(
               "hint",
-              `${charge.remainder}/${charge.wordsPerHint} extras · find ${need} more to unlock a hint`,
+              `${charge.remainder} of ${charge.wordsPerHint} extras. Find ${need} more to unlock a hint.`,
             );
             return;
           }
