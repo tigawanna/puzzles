@@ -194,18 +194,21 @@ export function Board({
           <g data-kind="extra" className="fill-extra stroke-extra">
             <polyline
               points={centers(extraPath).join(" ")}
-              className="fill-none"
+              pathLength={1}
+              strokeDasharray={1}
+              className="strand-draw fill-none"
               strokeWidth={PATH_W}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            {extraPath.map((index) => (
+            {extraPath.map((index, joint) => (
               <circle
                 key={index}
                 cx={(index % COLS) + 0.5}
                 cy={Math.floor(index / COLS) + 0.5}
                 r={BLOB_R}
-                className="stroke-none"
+                className="strand-joint stroke-none"
+                style={{ animationDelay: `${joint * 42}ms` }}
               />
             ))}
           </g>
@@ -243,6 +246,7 @@ export function Board({
           const extra = extraSet.has(index) && !locked && !missed;
           const hintedCell = hintSet.has(index) && !locked && !missed && !extra;
           const shaking = shakeSet.has(index);
+          const pip = extra ? extraPath.indexOf(index) : -1;
           const tone = locked
             ? "found"
             : missed
@@ -259,7 +263,8 @@ export function Board({
               key={shaking ? `${index}:${shakeGeneration}` : index}
               data-cell={index}
               data-tone={tone}
-              data-motion={shaking ? "shake" : undefined}
+              data-motion={shaking ? "shake" : pip >= 0 ? "pip" : undefined}
+              style={pip >= 0 ? { animationDelay: `${pip * 42}ms` } : undefined}
               data-hidden={hiddenSet.has(index) ? "true" : undefined}
               className="flex items-center justify-center text-[clamp(1.35rem,8cqw,2.15rem)] font-semibold tracking-wide text-muted data-[hidden=true]:opacity-0 data-[tone=found]:text-foreground data-[tone=guess]:text-foreground data-[tone=hint]:text-hint data-[tone=miss]:text-background data-[tone=extra]:text-foreground"
             >

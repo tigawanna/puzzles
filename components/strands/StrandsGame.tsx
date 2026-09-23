@@ -69,6 +69,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
   );
 
   const flashTimer = useRef<number>(0);
+  const [hintPulse, setHintPulse] = useState(false);
   const [showAllPaths, setShowAllPaths] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmReveal, setConfirmReveal] = useState(false);
@@ -118,7 +119,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
 
   let lineWord = "";
   let lineTone: PlayedTone = "idle";
-  let lineMotion: "shake" | "reason" | "lock" | undefined;
+  let lineMotion: "shake" | "reason" | "lock" | "charge" | "unlock" | undefined;
 
   if (liveWord) {
     lineWord = liveWord;
@@ -139,6 +140,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
     const unlocked = extras.length > 0 && extras.length % puzzle.wordsPerHint === 0;
     lineWord = unlocked ? "Hint unlocked" : `Hint ${charge.remainder}/${charge.wordsPerHint}`;
     lineTone = "extra";
+    lineMotion = unlocked ? "unlock" : "charge";
   } else if (hinted) {
     lineWord = "Hint unlocked";
     lineTone = "hint";
@@ -158,6 +160,15 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
     const delay = extraPath.length > 0 ? 700 : 650;
     flashTimer.current = window.setTimeout(() => clearFlashPaths(), delay);
   }, [missPath, extraPath, shakePath, clearFlashPaths]);
+
+  useEffect(() => {
+    if (banner !== "extra") return;
+    const unlocked = extras.length > 0 && extras.length % puzzle.wordsPerHint === 0;
+    if (!unlocked) return;
+    setHintPulse(true);
+    const timer = window.setTimeout(() => setHintPulse(false), 460);
+    return () => window.clearTimeout(timer);
+  }, [banner, extras.length, puzzle.wordsPerHint]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -309,7 +320,7 @@ export function StrandsGame({ puzzle }: { puzzle: Puzzle }) {
               <span className="text-xs tabular-nums text-muted">
                 {found.length}/{puzzle.words.length}
               </span>
-              <HintButton charge={charge} onClick={() => hint(puzzle)} />
+              <HintButton charge={charge} pulse={hintPulse} onClick={() => hint(puzzle)} />
             </div>
 
             <button
@@ -464,9 +475,11 @@ function PlayedWord({
 }: {
   word: string;
   tone: PlayedTone;
-  motion?: "shake" | "reason" | "lock";
+  motion?: "shake" | "reason" | "lock" | "charge" | "unlock";
   slots: { chars: string; revealed: number } | null;
 }) {
+  const scored = motion === "charge" || motion === "unlock";
+
   const announcement =
     motion === "reason"
       ? word
@@ -483,7 +496,7 @@ function PlayedWord({
       <p
         data-played-word
         data-tone={tone}
-        data-motion={motion}
+        data-motion={scored ? undefined : motion}
         aria-hidden={motion === "shake" ? true : undefined}
         className={`mt-2 flex min-h-9 shrink-0 items-center justify-center gap-2 font-semibold text-muted data-[tone=guess]:text-preview data-[tone=found]:text-found-ink data-[tone=hint]:text-hint data-[tone=miss]:text-miss-ink data-[tone=extra]:text-extra-ink ${word.startsWith("Hint ") ? "text-[1.05rem] tracking-[0.04em]" : "text-xl tracking-[0.28em]"}`}
       >
@@ -501,7 +514,9 @@ function PlayedWord({
             ))}
           </span>
         ) : (
-          <span>{word || "\u00a0"}</span>
+          <span key={scored ? word : "line"} data-motion={scored ? motion : undefined}>
+            {word || "\u00a0"}
+          </span>
         )}
       </p>
       <span className="sr-only" aria-live="polite">
@@ -513,9 +528,11 @@ function PlayedWord({
 
 function HintButton({
   charge,
+  pulse,
   onClick,
 }: {
   charge: ReturnType<typeof hintCharge>;
+  pulse: boolean;
   onClick: () => void;
 }) {
   const ready = charge.available > 0;
@@ -530,11 +547,12 @@ function HintButton({
       onClick={onClick}
       aria-label={label}
       data-ready={ready ? "true" : undefined}
+      data-motion={pulse ? "ready" : undefined}
       className="relative inline-flex overflow-hidden rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-foreground ring-1 ring-border data-[ready=true]:text-background data-[ready=true]:ring-hint"
     >
       <span
         aria-hidden
-        className="absolute inset-0 origin-left bg-hint/35 transition-transform duration-200 ease-out data-[ready=true]:bg-hint"
+        className="hint-fill absolute inset-0 origin-left bg-hint/35 data-[ready=true]:bg-hint"
         data-ready={ready ? "true" : undefined}
         style={{ transform: `scaleX(${charge.progress})` }}
       />
